@@ -18,7 +18,7 @@
   },
   "dependencies": {
     "@diffusionstudio/piper-wasm": "^1.0.0",
-    "@lautstark/bildquelle": "github:Lautstark/bildquelle#v2.5.1",
+    "@lautstark/bildquelle": "github:Lautstark/bildquelle#v2.5.4",
     "@lautstark/design": "github:Lautstark/design#v1.43.0",
     "@lautstark/sicherung": "github:Lautstark/sicherung#v1.20.0",
     "@lautstark/stimmquelle": "github:Lautstark/stimmquelle#v2.15.0",
