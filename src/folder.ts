@@ -33,6 +33,16 @@ export const isStale = () => ablage.status.kind === "stale";
    this state promises a healing that cannot happen. Whoever draws it offers
    `allow` instead. */
 export const isAsking = () => ablage.status.kind === "needs-permission";
+/** Whether a write would be refused: out of reach, or waiting for the click. */
+/* Both, since sicherung v1.22.1. Until then a write to a folder waiting for its
+   permission was tried, refused by the browser, and turned the folder `stale` —
+   so `isStale` alone caught it one write late. The package now bars that write
+   and answers `needs-permission` without trying, and `file` read every answer
+   but `stale` and `failed` as landed: the edit was owed and nothing said so. */
+export const isBarred = () => isStale() || isAsking();
+/* What a write answered, read as whether it reached the folder. */
+const landed = (status: { kind: string }) =>
+  status.kind !== "stale" && status.kind !== "failed" && status.kind !== "needs-permission";
 
 /* A write reaches the folder only where the folder is the store, and never while
    it is stale — a mirror that took writes nobody else can see would be the second
@@ -47,15 +57,13 @@ export const isAsking = () => ablage.status.kind === "needs-permission";
    all: nothing is owed to something that was never chosen. */
 export async function file(kind: Kind, record: Filed): Promise<boolean> {
   if (!isStore()) return true;
-  if (isStale()) return false;
-  const status = await ablage.write(kind, { ...record, updatedAt: record.updatedAt ?? Date.now() });
-  return status.kind !== "stale" && status.kind !== "failed";
+  if (isBarred()) return false;
+  return landed(await ablage.write(kind, { ...record, updatedAt: record.updatedAt ?? Date.now() }));
 }
 export async function unfile(kind: Kind, id: string): Promise<boolean> {
   if (!isStore()) return true;
-  if (isStale()) return false;
-  const status = await ablage.remove(kind, id);
-  return status.kind !== "stale" && status.kind !== "failed";
+  if (isBarred()) return false;
+  return landed(await ablage.remove(kind, id));
 }
 
 /** What the folder holds for a kind, by id: the stamp each record carries there. */
@@ -71,7 +79,7 @@ export const stamps = async (kind: Kind): Promise<Map<string, number>> =>
    answer for a folder that cannot be read; the caller asks `isStale` after.
    The shape number the folder writes into every file is not part of the record. */
 export async function readOne(kind: Kind, id: string): Promise<Filed | null> {
-  if (!isStore() || isStale()) return null;
+  if (!isStore() || isBarred()) return null;
   const found = await ablage.read(kind, id) as (Filed & { v?: number }) | null;
   if (!found) return null;
   const { v: _shape, ...record } = found;
@@ -102,7 +110,7 @@ export const allow = () => ablage.confirm();
    folder disagrees, and what the browser no longer holds is removed. */
 export async function pushKind(kind: Kind, records: Filed[]): Promise<boolean> {
   if (!isStore()) return true;
-  if (isStale()) return false;
+  if (isBarred()) return false;
   const there = await stamps(kind);
   const here = new Set(records.map(record => record.id));
   /* Through `writeAll`, so a folder that goes out of reach partway stops the batch
@@ -112,14 +120,14 @@ export async function pushKind(kind: Kind, records: Filed[]): Promise<boolean> {
     .map(record => ({ ...record, updatedAt: record.updatedAt ?? Date.now() })));
   if (went.missed.length) return false;
   for (const id of there.keys()) if (!here.has(id)) await ablage.remove(kind, id);
-  return !isStale();
+  return !isBarred();
 }
 
 /* The folder is not the truth the moment it is chosen — it is the truth once it
    holds a complete copy, and the package's mark is what tells those two apart.
    Everything here is its answer, not ours. */
 export const adopted = async (): Promise<boolean> =>
-  isStore() && !isStale() && ablage.adopted();
+  isStore() && !isBarred() && ablage.adopted();
 export const adopt = (everything: Record<Kind, Filed[]>) => ablage.adopt(everything);
 
 export const readKind = <T extends Filed>(kind: Kind) => ablage.all(kind) as Promise<T[]>;

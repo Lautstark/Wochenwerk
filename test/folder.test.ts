@@ -11,7 +11,7 @@ let marked = false, refuse = 0;
 
 vi.mock("../src/folder.js", () => ({
   KINDS: ["termine", "karten", "personen", "serien"],
-  isStore: () => true, isStale: () => false,
+  isStore: () => true, isStale: () => false, isBarred: () => false,
   /* A write that lands says so — see src/folder.ts. This folder never goes away;
      what happens when one does is test/waiting.test.ts. */
   file: async () => true, unfile: async () => true,

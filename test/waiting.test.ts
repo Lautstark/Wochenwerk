@@ -29,6 +29,7 @@ vi.mock("../src/folder.js", () => ({
   KINDS: ["termine", "karten", "personen", "serien"],
   isStore: () => true,
   isStale: () => away,
+  isBarred: () => away,
   adopted: async () => !away,
   adopt: async () => ({ adopted: true, written: 0 }),
   file: async (kind: Kind, record: Record_) => {

@@ -1,5 +1,5 @@
 import { openDB, type DBSchema, type IDBPDatabase } from "idb";
-import { adopt, adopted, file, type Filed, isStale, isStore, type Kind, KINDS, pushKind, readKind, readOne, stamps, unfile } from "./folder.js";
+import { adopt, adopted, file, type Filed, isBarred, isStore, type Kind, KINDS, pushKind, readKind, readOne, stamps, unfile } from "./folder.js";
 import { equal, merge3 } from "./merge.js";
 import { addDays, cameFrom, expand, iso, isDerived, notAtHome, occurrences, type Card, type Appointment, type Pattern, type Person, type Series, type Settings, type Shape, type SymbolRef } from "./model.js";
 import { changes } from "@lautstark/werkzeuge/changed";
@@ -328,7 +328,7 @@ async function reconcile(row: Waiting): Promise<{ landed: boolean; wrote: boolea
   const mine = (await oneOf(kind, record)) ?? null;
   if (!isStore()) { await paid(row, mine); return { landed: true, wrote: false }; }
   const theirs = await readOne(kind, record);
-  if (isStale()) return { landed: false, wrote: false };
+  if (isBarred()) return { landed: false, wrote: false };
   const { result, what } = decide(row, mine, theirs);
   let landed = true, wrote = false;
   if (result === null) { if (theirs) { landed = await unfile(kind, record); wrote = true; } }
@@ -600,7 +600,7 @@ export async function settleUp(): Promise<{ sent: number; clashed: Waiting[] }> 
   /* Our own deliveries first: a row they are about to pay is not one to pay
      twice, and the read that follows a settling must find them there. ADR 005. */
   await delivered();
-  if (!isStore() || isStale() || !(await adopted())) return { sent, clashed };
+  if (!isStore() || isBarred() || !(await adopted())) return { sent, clashed };
   const database = await db();
   /* Whole kinds first. One of them carries every record under it, so a kind that
      goes through settles its own singles as well and they need no second pass. */
@@ -781,7 +781,7 @@ export async function importAll(backup: Backup): Promise<number> {
  */
 export function wipeReaches(): "browser" | "folder" | "unreachable" {
   if (!isStore()) return "browser";
-  return isStale() ? "unreachable" : "folder";
+  return isBarred() ? "unreachable" : "folder";
 }
 
 /** What is about to go, so the asking can count it. */
