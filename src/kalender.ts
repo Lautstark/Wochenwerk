@@ -3,9 +3,9 @@ import { initTheme } from "@lautstark/design/theme";
 import { mount } from "svelte";
 import { pullFromFolder, settings } from "./db.js";
 import { load } from "./store.svelte.js";
-import { ablage, adopted, watchFolder } from "./folder.js";
+import { ablage } from "./folder.js";
 import { backup } from "./backup.js";
-import { watchReach } from "./reaching.svelte.js";
+import { watchOnceAdopted, watchReach } from "./reaching.svelte.js";
 import { booted } from "./syncing.svelte.js";
 import { chooseSource, metacom, preferRendering, restore } from "./symbols.js";
 import Kalender from "./kalender/Kalender.svelte";
@@ -59,18 +59,13 @@ booted();
 preferRendering((await settings()).metacomRendering ?? null);
 chooseSource((await settings()).symbolSource ?? "metacom");
 await load(0);
-/* Somebody else's edit, arriving as a file that changed under this browser. Only
-   once the folder is the store: a folder mid-adoption changes constantly, and all
-   of those changes are ours. Asked again on every settling, because a page that
-   booted away from home was answered `false` here and then never watched at all —
-   the folder came back, and nobody was looking. */
-let watching = false;
-const watchOnceAdopted = async () => {
-  if (!watching && (watching = await adopted())) watchFolder(() => void pullFromFolder().then(() => load()));
-};
-await watchOnceAdopted();
+/* Somebody else's edit, arriving as a file that changed under this browser —
+   see `watchOnceAdopted`. Kalender.svelte asks again once the browser gives a
+   withdrawn folder back. */
+const redraw = () => void load();
+await watchOnceAdopted(redraw);
 /* And the other direction: a folder this browser has gone out of reach of, and the
    records it is owed once it is back. It runs whether or not the folder is adopted
    — being out of reach is exactly the state in which that question cannot be
    asked — and redraws the week when something of ours has landed. */
-watchReach(() => { void load(); void watchOnceAdopted(); });
+watchReach(() => { void load(); void watchOnceAdopted(redraw); });

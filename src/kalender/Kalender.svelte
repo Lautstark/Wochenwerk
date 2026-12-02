@@ -3,14 +3,17 @@
      drawn comes from the views, and what is kept comes from the database. */
   import { announcer } from "@lautstark/design/toast";
   import Footer from "@lautstark/design/svelte/Footer";
+  import FolderAccess from "@lautstark/sicherung/svelte/FolderAccess";
+  import { ablageGate, type Gate } from "@lautstark/sicherung/folder-access";
+  import { metacomGate } from "@lautstark/bildquelle";
   import Legal from "./Legal.svelte";
   import { addDays, dayLabel, drawnSymbols, iso, weekdays, type SymbolRef } from "../model.js";
   import { load, shown, type Week } from "../store.svelte.js";
-  import { allow } from "../folder.js";
+  import { ablage } from "../folder.js";
   import { onMet, type Met } from "../db.js";
-  import { look, reaching, settled } from "../reaching.svelte.js";
+  import { reaching, regained, settled, watchOnceAdopted } from "../reaching.svelte.js";
   import { syncing } from "../syncing.svelte.js";
-  import { owed } from "../symbols.js";
+  import { metacom, owed } from "../symbols.js";
   import WeekGrid from "./WeekGrid.svelte";
   import { blankAppointment, editAppointment } from "./appointment.svelte.js";
   import { openSettings } from "./settings.svelte.js";
@@ -91,12 +94,35 @@
 
   /* The one way back no timer has: the browser wanting its permission confirmed
      again takes a click, so the click is offered where the condition is said.
-     The folder may then turn out to be gone as well — `look` reads it and the
-     banner changes sentence rather than falling. */
-  async function grant() {
-    await allow().catch(() => undefined);
-    await look();
+
+     After a reload Chrome may withdraw it on both folders this page reads — the
+     one the week lives in and the METACOM folder — and the week on screen is
+     then the browser's copy, without pictures. The notice is sicherung's
+     `FolderAccess`, the same in every Lautstark programme: one button asks for
+     both inside the one click. What is this page's is what happens after.
+
+     Where the week's folder came back, `regained` pays what was planned
+     meanwhile and then reads the folder, and the week is drawn again. The watch
+     is armed here too: a page that booted waiting for the click was answered
+     „not the store" and never watched. The folder may also turn out to be gone
+     as well — then `regained` says `away` and the banner below takes over.
+
+     The pictures need nothing here: bildquelle tells its subscribers once the
+     index is back, and kalender.ts redraws the week on that. */
+  const gates = [onlyAsking(ablageGate(ablage)), metacomGate(metacom)];
+  /* The week's folder waits here only for the click. A share that is away is
+     the banner's below: it comes back by itself, and what is planned meanwhile
+     is owed rather than lost — which the shared sentence for a folder out of
+     reach, „Änderungen kommen nicht im Ordner an", would contradict, one notice
+     above the other. METACOM has no banner of its own, so its gate stays whole. */
+  function onlyAsking(gate: Gate): Gate {
+    return { ...gate, waiting: () => { const waiting = gate.waiting(); return waiting?.why === "permission" ? waiting : null; } };
+  }
+  async function restored(granted: Gate[]): Promise<void> {
+    if (!granted.some(gate => gate.holds === "data")) return;
+    await regained();
     await load();
+    await watchOnceAdopted(reload);
   }
 
   /* And what became of them, once they went. The banner disappearing says the
@@ -149,18 +175,15 @@
     <!-- What the folder is owed, over the week rather than in a panel. It is not
          an outcome line and not an empty state: it is a condition, and the one
          place it used to be visible was a settings panel folded shut. -->
+    <!-- A folder the browser let go of, and the click that asks for it again:
+         the week's folder, the METACOM folder, or both in one press. Draws
+         nothing while both work. -->
+    <FolderAccess id="folderAccess" {gates} {restored} lang="de" />
     {#if reach.asking}
-      <!-- Said apart from `away`, because the promise differs: nothing here goes
-           of itself — the browser wants a click, and this is the click. -->
-      <p class="notice bad"><span><b>Die Wand bekommt das gerade nicht.</b>
-        {reach.waiting
-          ? `Der Browser braucht wieder deine Erlaubnis für den Ordner. ${many(reach.waiting)} warten darauf.`
-          : "Der Browser braucht wieder deine Erlaubnis für den Ordner."}</span>
-        <!-- `destructive` is the system's "a colour on a quiet button": the
-             banner's own red, on the banner's own ground. Not `.filled` — that
-             is the confirm of a destructive dialog, and this button is the
-             remedy, not the danger. -->
-        <button class="btn destructive sm" type="button" onclick={() => void grant()}>Wieder erlauben</button></p>
+      <!-- What was planned while the browser was asking, and it is not lost:
+           it goes into the folder with the click above. The permission itself
+           is said once, in the notice. -->
+      {#if reach.waiting}<p class="notice">{many(reach.waiting)} {reach.waiting === 1 ? "wartet" : "warten"} auf den Ordner. Sie {reach.waiting === 1 ? "geht" : "gehen"} los, sobald du den Zugriff erlaubst.</p>{/if}
     {:else if reach.away}
       <p class="notice bad"><b>Die Wand bekommt das gerade nicht.</b>
         {reach.waiting

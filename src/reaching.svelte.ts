@@ -1,5 +1,5 @@
 import { owed, pullFromFolder, settleUp, type Waiting } from "./db.js";
-import { isAsking, isStale, isStore, probe, reconnect } from "./folder.js";
+import { adopted, isAsking, isStale, isStore, probe, reconnect, watchFolder } from "./folder.js";
 
 /* Coming home has to be enough.
  *
@@ -70,11 +70,27 @@ export function look(after?: (sent: number, clashed: Waiting[]) => void): Promis
   return (looking ??= pass(after).finally(() => { looking = null; }));
 }
 
-async function pass(after?: (sent: number, clashed: Waiting[]) => void): Promise<void> {
+/**
+ * The browser has just given the folder back: one pass of its own, which reads
+ * the folder whatever the last pass said.
+ *
+ * Not `look`, for two reasons. `look` joins a pass already under way, and one
+ * the timer started a moment before the click still believes the folder is
+ * asking — it would end saying so, and read nothing. And `look` reads the
+ * folder only where the last pass had said `away` or `asking`, which a click
+ * in the first moments after a reload can come before. So this waits for any
+ * pass in flight and then runs one that reads regardless.
+ */
+export async function regained(): Promise<void> {
+  while (looking) await looking.catch(() => undefined);
+  return (looking = pass(undefined, true).finally(() => { looking = null; }));
+}
+
+async function pass(after?: (sent: number, clashed: Waiting[]) => void, back = false): Promise<void> {
   if (!isStore()) return say({ away: false, asking: false, waiting: 0 });
   /* What the last pass said, read before this one overwrites it: a folder that
      was away and is reachable again has to be read even where nothing is owed. */
-  const was = state.away || state.asking;
+  const was = back || state.away || state.asking;
   if (isStale() || isAsking()) await reconnect().catch(() => null);
   /* Not while the browser is asking: the probe's refused read would be said as
      `stale`, and "nicht erreichbar" is the wrong sentence for "braucht einen
@@ -129,4 +145,16 @@ export function watchReach(after?: (sent: number, clashed: Waiting[]) => void): 
     removeEventListener("focus", now);
     removeEventListener("online", now);
   };
+}
+
+/* Somebody else's edit, arriving as a file that changed under this browser. Only
+   once the folder is the store: a folder mid-adoption changes constantly, and all
+   of those changes are ours. Asked again on every settling and after the browser
+   gives the folder back, because a page that booted away from home, or waiting
+   for that permission, was answered `false` here and then never watched at all —
+   the folder came back, and nobody was looking. */
+let watching = false;
+/** Arm the folder's watch once it is the store; `redraw` runs after each read. */
+export async function watchOnceAdopted(redraw: () => void): Promise<void> {
+  if (!watching && (watching = await adopted())) watchFolder(() => void pullFromFolder().then(redraw));
 }
