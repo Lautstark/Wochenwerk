@@ -246,18 +246,37 @@ describe("the bulk writes", () => {
    while the read is under way. `pull` empties the stores and fills them again; a
    write between the two halves used to be a write the second half deleted. ADR 004. */
 describe("a write while the folder is being read", () => {
-  it("waits for the read and is not wiped by it", async () => {
+  it("does not wait for the read, and is not wiped by it", async () => {
     let open!: () => void;
     reading = new Promise(resolve => { open = resolve; });
     const pulling = pullFromFolder();
-    const saving = put(appointment("Waffeln backen"));
-    await new Promise(resolve => setTimeout(resolve, 10));
-    expect(there.termine).toEqual([]);
+    await new Promise(resolve => setTimeout(resolve, 5));
+    /* The read is under way and has not answered. The save goes through anyway. */
+    await put(appointment("Waffeln backen"));
+    expect((await week(monday)).map(item => item.title)).toEqual(["Waffeln backen"]);
     open();
-    await Promise.all([pulling, saving]);
+    await pulling;
     reading = Promise.resolve();
     expect((await week(monday)).map(item => item.title)).toEqual(["Waffeln backen"]);
     expect(there.termine.map(item => item.title)).toEqual(["Waffeln backen"]);
+  });
+
+  it("keeps a change still owed to the folder over the folder's older copy", async () => {
+    await put(appointment("Waffeln backen"));
+    const [stored] = await week(monday);
+    let open!: () => void;
+    reading = new Promise(resolve => { open = resolve; });
+    const pulling = pullFromFolder();
+    await new Promise(resolve => setTimeout(resolve, 5));
+    /* Made while the read is under way, and not yet in the folder: the read
+       comes back with the old title, and must not put it over the new one. */
+    refused.add("Pfannkuchen");
+    await put({ ...stored, title: "Pfannkuchen" });
+    open();
+    await pulling;
+    reading = Promise.resolve();
+    expect((await week(monday)).map(item => item.title)).toEqual(["Pfannkuchen"]);
+    expect(await owed()).toBe(1);
   });
 
   it("says when the read starts and when it ends", async () => {

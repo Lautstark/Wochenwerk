@@ -232,22 +232,29 @@ type Kept = keyof typeof KIND;
    `from` is the version the change was made to, where the caller had one in
    hand: a sheet opened before this browser took a newer version from the folder
    is merged against that newer one rather than replacing it. ADR 006. */
+/* The record and the row saying the folder is owed it go in one transaction:
+   `pull` keeps every record that has a row (ADR 004, amended), so there must be
+   no moment in which one is there without the other. */
 async function keep<T extends Filed>(store: Kept, record: T, from?: number): Promise<void> {
-  await synced();
-  const database = await db();
-  const before = await database.get(store as never, record.id as never) as Filed | undefined;
+  const writing = (await db()).transaction([store, "waiting"] as never, "readwrite");
+  const records = writing.objectStore(store as never);
+  const before = await records.get(record.id as never) as Filed | undefined;
   const saving = from !== undefined && before && before.updatedAt !== from
     ? overtaken(KIND[store], record, before, from) : record;
-  await database.put(store as never, saving as never);
-  await owe(KIND[store], record.id, false, before ?? null);
+  await records.put(saving as never);
+  await owe(writing.objectStore("waiting" as never), KIND[store], record.id, false, before ?? null);
+  await writing.done;
+  send(KIND[store], record.id);
   changed.touched();
 }
 async function dropRecord(store: Kept, id: string): Promise<void> {
-  await synced();
-  const database = await db();
-  const before = await database.get(store as never, id as never) as Filed | undefined;
-  await database.delete(store as never, id as never);
-  await owe(KIND[store], id, true, before ?? null);
+  const writing = (await db()).transaction([store, "waiting"] as never, "readwrite");
+  const records = writing.objectStore(store as never);
+  const before = await records.get(id as never) as Filed | undefined;
+  await records.delete(id as never);
+  await owe(writing.objectStore("waiting" as never), KIND[store], id, true, before ?? null);
+  await writing.done;
+  send(KIND[store], id);
   changed.touched();
 }
 
@@ -267,16 +274,17 @@ function overtaken<T extends Filed>(kind: Kind, mine: T, theirs: Filed, from: nu
 /* The row first, then the delivery: whatever stops the delivery — a tab closed,
    a share gone — leaves the row, and `settleUp` pays it like any other. A row
    still waiting keeps its base: the folder has not had the change in between. */
-async function owe(kind: Kind, record: string, gone: boolean, base: Filed | null): Promise<void> {
+type Rows = { get(id: string): Promise<Waiting | undefined>; put(row: Waiting): Promise<unknown> };
+async function owe(rows: Rows, kind: Kind, record: string, gone: boolean, base: Filed | null): Promise<void> {
   /* Never the same time twice: two changes to one record inside a millisecond
      would leave a row the first delivery takes for its own and pays. */
   const at = stamp = Math.max(Date.now(), stamp + 1);
-  const writing = (await db()).transaction("waiting", "readwrite");
-  const waiting = await writing.store.get(`${kind}/${record}`);
-  await writing.store.put({ id: `${kind}/${record}`, kind, record, gone, at, base: waiting ? waiting.base : base });
-  await writing.done;
-  outbox = outbox.then(() => deliver(kind, record)).catch(() => undefined);
+  const waiting = await rows.get(`${kind}/${record}`);
+  await rows.put({ id: `${kind}/${record}`, kind, record, gone, at, base: waiting ? waiting.base : base });
 }
+const send = (kind: Kind, record: string) => {
+  outbox = outbox.then(() => deliver(kind, record)).catch(() => undefined);
+};
 
 let stamp = 0;
 
@@ -546,10 +554,10 @@ export async function pullFromFolder(): Promise<boolean> {
 
    One sync at a time, and every route to one comes through `pullFromFolder` —
    the boot, the poll, coming home, the permission click — so it is said here
-   and nowhere else. The two funnels wait on it: `pull` empties four stores and
-   fills them again, and a write landing between the two was a write the second
-   half deleted. Neither `settleUp` nor `pull` goes through the funnels, which is
-   why waiting in them cannot wait on itself. */
+   and nowhere else. Nothing waits on it any more: on a share that answers
+   slowly a sync took minutes, and the funnels waiting for it made the calendar
+   unusable for all of them. `pull` keeps what the folder is owed instead, which
+   is what the waiting was protecting. */
 let sync: Promise<void> | null = null;
 const syncWatchers = new Set<(busy: boolean) => void>();
 /** Hear when a sync starts and ends. Returns the way to stop hearing it. */
@@ -563,11 +571,6 @@ async function syncing(work: () => Promise<void>): Promise<void> {
   tell(true);
   sync = work().finally(() => { sync = null; tell(false); });
   await sync;
-}
-/* A loop rather than one await: a second sync may have begun in the moment
-   between the first one ending and this write going ahead. */
-async function synced(): Promise<void> {
-  while (sync) await sync.catch(() => undefined);
 }
 
 /** Which store each kind of record lives in. The mirror of `KIND`. */
@@ -638,18 +641,29 @@ async function pull(): Promise<void> {
       if (now.get(old.id) !== old.updatedAt) superseded.set(`${kind}/${old.id}@${old.updatedAt}`, old);
     }
   }
-  const writing = database.transaction(["appointments", "cards", "people", "series"], "readwrite");
-  await Promise.all([
-    writing.objectStore("appointments").clear(), writing.objectStore("cards").clear(),
-    writing.objectStore("people").clear(), writing.objectStore("series").clear(),
-  ]);
-  await Promise.all([
-    ...appointments.map(record => writing.objectStore("appointments").put(record)),
-    ...cards.map(record => writing.objectStore("cards").put(record)),
-    ...people.map(record => writing.objectStore("people").put(record)),
-    ...series.map(record => writing.objectStore("series").put(record)),
-    writing.done,
-  ]);
+  /* The folder is the truth, except where it is still owed something: a change
+     made here while the folder was being read — which can take minutes on a
+     share that answers slowly — has a row, and the folder's older copy must not
+     go over it. Its delivery meets the folder's copy afterwards (ADR 006). One
+     transaction with the rows, so no change can slip in between the asking and
+     the replacing. */
+  const writing = database.transaction(["appointments", "cards", "people", "series", "waiting"], "readwrite");
+  const owed = new Set(await writing.objectStore("waiting").getAllKeys());
+  for (const kind of KINDS) {
+    if (owed.has(`${kind}/*`)) continue;
+    const store = writing.objectStore(STORE[kind] as never);
+    const ours = (id: string) => owed.has(`${kind}/${id}`);
+    const kept: Filed[] = [];
+    for (const key of owed) {
+      if (!key.startsWith(`${kind}/`)) continue;
+      const here = await store.get(key.slice(kind.length + 1) as never) as Filed | undefined;
+      if (here) kept.push(here);
+    }
+    await store.clear();
+    for (const record of coming[kind]) if (!ours(record.id)) await store.put(record as never);
+    for (const record of kept) await store.put(record as never);
+  }
+  await writing.done;
 }
 
 /* Connecting a folder for the first time is the migration with a before and an

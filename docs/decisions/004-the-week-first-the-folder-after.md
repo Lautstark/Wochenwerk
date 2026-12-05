@@ -1,6 +1,6 @@
 # ADR 004: The week first, the folder after — and one word for the time between
 
-**Status: built, 2026-11-25.**
+**Status: built, 2026-11-25; point 4 replaced 2026-12-05 — see the amendment at the end.**
 
 ## Context
 
@@ -87,3 +87,25 @@ ends „Noch nichts geplant" is not known to be true.
 - **The folder is still read whole.** Reading only the files whose stamps
   changed would make the sync itself shorter. This decision makes it something
   nobody has to stare at, which is the half that was missing.
+
+## Amendment, 2026-12-05: no lock
+
+Point 4 locked planning until the folder had answered. On the household's share
+(`wochenwerk.local`, over SMB) a sync took minutes — a plain directory listing
+on it did not return within two — and the poll starts one every half minute
+that finds a change, so the calendar was locked most of the time. That is worse
+than what the lock prevented.
+
+Both reasons for it are now met another way:
+
+- *The store.* `pull` no longer replaces a record the folder is still owed: a
+  change with a `waiting` row keeps its local copy, and its delivery meets the
+  folder's copy afterwards. `keep()` and `dropRecord()` write the record and the
+  row in one transaction, and `pull` reads the rows inside its own, so there is
+  no moment in which a change is in the store without its row. The funnels no
+  longer wait for a sync.
+- *The page.* A sheet opened on the mirror and saved after the folder's newer
+  version came in is merged against it rather than replacing it (ADR 006).
+
+What stays is the sentence in the top bar, and the empty state held back while
+it stands.

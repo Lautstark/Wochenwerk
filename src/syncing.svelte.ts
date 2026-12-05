@@ -7,9 +7,8 @@ import { onSyncing } from "./db.js";
 
    True from the start, and not only while `db.ts` says so: the boot draws the
    mirror and then spends a moment reaching for METACOM and the folder before the
-   sync itself begins. A sheet opened in that moment would plan against a week
-   nobody has checked yet, so the page is unconfirmed until the boot says it is
-   done. Where no folder is connected that is a few milliseconds. */
+   sync itself begins, and the top bar should say from the first draw that the
+   week is still to be checked. It locks nothing (ADR 004, amended). */
 let busy = $state.raw(false);
 let booting = $state.raw(true);
 onSyncing(now => { busy = now; });
