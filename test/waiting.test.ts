@@ -17,6 +17,10 @@ let away = false;
 let reading: Promise<void> = Promise.resolve();
 /* And one for writes: held shut, a delivery stands in the middle of its write. */
 let writing: Promise<void> = Promise.resolve();
+/* What the journals name since the last look (sicherung's adr/0002); `null` where
+   they cannot say, which makes every pull a whole read. */
+let journal: { kind: Kind; id: string; what: "changed" | "went" }[] | null = null;
+let wholeReads = 0;
 /* Titles the folder will not take, for a write that fails on its own. */
 const refused = new Set<string>();
 
@@ -49,7 +53,11 @@ vi.mock("../src/folder.js", () => ({
     return true;
   },
   stamps: async (kind: Kind) => new Map(there[kind].map(item => [item.id, item.updatedAt])),
-  readKind: async (kind: Kind) => { await reading; return there[kind]; },
+  readKind: async (kind: Kind) => { wholeReads += 1; await reading; return there[kind]; },
+  look: async (cursor: Record<string, number> | null) =>
+    away ? { changes: [], cursor: cursor ?? {}, full: false }
+    : journal === null || !cursor ? { changes: [], cursor: { other: 0 }, full: true }
+    : { changes: journal.splice(0), cursor: { other: (cursor.other ?? 0) + 1 }, full: false },
   readOne: async (kind: Kind, id: string) => (away ? null : there[kind].find(item => item.id === id) ?? null),
   reconnect: async () => undefined,
 }));
@@ -70,6 +78,7 @@ const appointment = (title: string, updatedAt = 1) =>
 
 beforeEach(async () => {
   away = false;
+  journal = null;
   writing = Promise.resolve();
   refused.clear();
   for (const kind of Object.keys(there) as Kind[]) there[kind] = [];
@@ -277,6 +286,54 @@ describe("a write while the folder is being read", () => {
     reading = Promise.resolve();
     expect((await week(monday)).map(item => item.title)).toEqual(["Pfannkuchen"]);
     expect(await owed()).toBe(1);
+  });
+
+  it("reads only what the journals name once it has a cursor", async () => {
+    const one = appointment("Waffeln backen");
+    const other = appointment("Kuchen");
+    await put(one);
+    await put(other);
+    journal = [];
+    await pullFromFolder();
+    wholeReads = 0;
+    /* Somebody else changes both; their journal mentions only the first. */
+    there.termine = there.termine.map(item => ({ ...item, title: `${item.title} bei Oma`, updatedAt: 5 }));
+    journal.push({ kind: "termine", id: one.id, what: "changed" });
+    await pullFromFolder();
+    expect(wholeReads).toBe(0);
+    expect((await week(monday)).map(item => item.title).sort()).toEqual(["Kuchen", "Waffeln backen bei Oma"]);
+  });
+
+  it("takes a deletion the journals name out of the mirror", async () => {
+    const one = appointment("Waffeln backen");
+    await put(one);
+    journal = [];
+    await pullFromFolder();
+    there.termine = [];
+    journal.push({ kind: "termine", id: one.id, what: "went" });
+    await pullFromFolder();
+    expect(await week(monday)).toEqual([]);
+  });
+
+  it("keeps a change still owed over one the journals name", async () => {
+    const one = appointment("Waffeln backen");
+    await put(one);
+    journal = [];
+    await pullFromFolder();
+    refused.add("Pfannkuchen");
+    await put({ ...one, title: "Pfannkuchen", updatedAt: 3 });
+    there.termine = [{ ...one, title: "Kuchen", updatedAt: 4 }];
+    journal.push({ kind: "termine", id: one.id, what: "changed" });
+    await pullFromFolder();
+    expect((await week(monday)).map(item => item.title)).toEqual(["Pfannkuchen"]);
+  });
+
+  it("reads whole where the journals cannot say", async () => {
+    await put(appointment("Waffeln backen"));
+    await pullFromFolder();
+    wholeReads = 0;
+    await pullFromFolder();
+    expect(wholeReads).toBe(4);
   });
 
   it("says when the read starts and when it ends", async () => {

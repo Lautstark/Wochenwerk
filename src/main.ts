@@ -78,7 +78,7 @@ listen();
    was answered `false` here and then never watched at all — see kalender.ts. */
 let watching = false;
 const watchOnceAdopted = async () => {
-  if (!watching && (watching = await adopted())) watchFolder(() => void pullFromFolder().then(redraw));
+  if (!watching && (watching = await adopted())) watchFolder(() => pullFromFolder().then(redraw));
 };
 await watchOnceAdopted();
 /* The board plans nothing, but it does write: a card laid at the slot answers a

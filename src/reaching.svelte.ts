@@ -156,5 +156,5 @@ export function watchReach(after?: (sent: number, clashed: Waiting[]) => void): 
 let watching = false;
 /** Arm the folder's watch once it is the store; `redraw` runs after each read. */
 export async function watchOnceAdopted(redraw: () => void): Promise<void> {
-  if (!watching && (watching = await adopted())) watchFolder(() => void pullFromFolder().then(redraw));
+  if (!watching && (watching = await adopted())) watchFolder(() => pullFromFolder().then(redraw));
 }

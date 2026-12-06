@@ -1,5 +1,5 @@
 import { openDB, type DBSchema, type IDBPDatabase } from "idb";
-import { adopt, adopted, file, type Filed, isBarred, isStore, type Kind, KINDS, pushKind, readKind, readOne, stamps, unfile } from "./folder.js";
+import { adopt, adopted, type Cursor, file, type Filed, isBarred, isStore, type Kind, KINDS, look, pushKind, readKind, readOne, stamps, unfile } from "./folder.js";
 import { equal, merge3 } from "./merge.js";
 import { addDays, cameFrom, expand, iso, isDerived, notAtHome, occurrences, type Card, type Appointment, type Pattern, type Person, type Series, type Settings, type Shape, type SymbolRef } from "./model.js";
 import { changes } from "@lautstark/werkzeuge/changed";
@@ -21,6 +21,11 @@ interface Wochenwerk extends DBSchema {
   clips: { key: string; value: { id: string; wav: Uint8Array } };
   /* Not a kind of thing either: what the folder is still owed. See `Waiting`. */
   waiting: { key: string; value: Waiting };
+  /* How far the folder's journals have been read into this mirror (sicherung's
+     adr/0002). One record, under `folder`; gone with the mirror, which is the
+     point — a cursor that outlived its mirror would skip what the new one never
+     had. */
+  cursor: { key: string; value: Cursor };
 }
 
 /**
@@ -65,7 +70,7 @@ let opening: Promise<IDBPDatabase<Wochenwerk>> | null = null;
    this promise, so whatever the reason, not having opened by now is the thing
    worth saying, and the only screen that can say it is the one being looked at. */
 const PATIENCE = 4000;
-const db = () => (opening ??= waiting(openDB<Wochenwerk>("wochenwerk", 9, {
+const db = () => (opening ??= waiting(openDB<Wochenwerk>("wochenwerk", 10, {
   async upgrade(database, from, _to, transaction) {
     if (from < 1) {
       const appointments = database.createObjectStore("appointments", { keyPath: "id" });
@@ -169,6 +174,8 @@ const db = () => (opening ??= waiting(openDB<Wochenwerk>("wochenwerk", 9, {
     /* Version 9. Empty on arrival and empty most of the time: a browser that has
        never been away from its folder never writes a row here. */
     if (!database.objectStoreNames.contains("waiting")) database.createObjectStore("waiting", { keyPath: "id" });
+    /* Version 10. Empty until the first read of the folder, which is a whole one. */
+    if (!database.objectStoreNames.contains("cursor")) database.createObjectStore("cursor");
   },
   /* A version bump waits for every open connection to close, and the board is a
      page that is never closed: it hangs on a wall. Without these three, deploying
@@ -628,12 +635,65 @@ export async function settleUp(): Promise<{ sent: number; clashed: Waiting[] }> 
    sheet is merged from. ADR 006. */
 const superseded = new Map<string, Filed>();
 
+/* How often the folder is read whole even where the journals say nothing
+   changed: a change no journal mentions — a build from before the journals, a
+   file put back by hand, a sync client catching up — reaches the mirror at the
+   latest after this. Counted from the tab's start, so opening the calendar does
+   not cost a whole read where a cursor is kept; in the background either way, so
+   on the share its seconds are spent where nobody waits. sicherung's adr/0002. */
+const WHOLE_EVERY = 15 * 60_000;
+let wholeAt = Date.now();
+
+/* Bring the mirror up to what the folder holds. Usually that is the handful of
+   records the journals name, read one by one; where they cannot say — no cursor
+   yet, a journal that no longer reaches back, or the quarter hour is up — every
+   record, as it was before there were journals. */
 async function pull(): Promise<void> {
+  const whole = Date.now() - wholeAt > WHOLE_EVERY;
+  const seen = await look(whole ? null : (await (await db()).get("cursor", "folder")) ?? null);
+  if (isBarred()) return;
+  if (whole || seen.full) {
+    await pullWhole(seen.cursor);
+    if (!isBarred()) wholeAt = Date.now();
+    return;
+  }
+  const coming: { kind: Kind; id: string; record: Filed | null }[] = [];
+  for (const change of seen.changes) {
+    if (!(KINDS as readonly string[]).includes(change.kind)) continue;
+    const kind = change.kind as Kind;
+    coming.push({ kind, id: change.id, record: change.what === "went" ? null : await readOne(kind, change.id) });
+    if (isBarred()) return;
+  }
+  await replace(coming, seen.cursor);
+}
+
+/* The changed records into the mirror, with the cursor that says they are in —
+   one transaction, so the two never disagree. A record the folder is still owed
+   keeps its local copy, exactly as in the whole read below. */
+async function replace(coming: { kind: Kind; id: string; record: Filed | null }[], cursor: Cursor): Promise<void> {
+  const writing = (await db()).transaction(["appointments", "cards", "people", "series", "waiting", "cursor"], "readwrite");
+  const owed = new Set(await writing.objectStore("waiting").getAllKeys());
+  for (const { kind, id, record } of coming) {
+    if (owed.has(`${kind}/*`) || owed.has(`${kind}/${id}`)) continue;
+    const store = writing.objectStore(STORE[kind] as never);
+    const old = await store.get(id as never) as Filed | undefined;
+    if (old && old.updatedAt !== record?.updatedAt) superseded.set(`${kind}/${id}@${old.updatedAt}`, old);
+    await (record ? store.put(record as never) : store.delete(id as never));
+  }
+  await writing.objectStore("cursor").put(cursor, "folder");
+  await writing.done;
+}
+
+/* Every record, replacing the mirror. The cursor was taken before the read, so
+   whatever was written during it is named again by the next look, and reading
+   it twice is harmless. */
+async function pullWhole(cursor: Cursor): Promise<void> {
   const database = await db();
   const [appointments, cards, people, series] = await Promise.all([
     readKind<Appointment>("termine"), readKind<Card>("karten"),
     readKind<Person>("personen"), readKind<Series>("serien"),
   ]);
+  if (isBarred()) return;
   const coming: Record<Kind, Filed[]> = { termine: appointments, karten: cards, personen: people, serien: series };
   for (const kind of KINDS) {
     const now = new Map(coming[kind].map(record => [record.id, record.updatedAt]));
@@ -647,7 +707,7 @@ async function pull(): Promise<void> {
      go over it. Its delivery meets the folder's copy afterwards (ADR 006). One
      transaction with the rows, so no change can slip in between the asking and
      the replacing. */
-  const writing = database.transaction(["appointments", "cards", "people", "series", "waiting"], "readwrite");
+  const writing = database.transaction(["appointments", "cards", "people", "series", "waiting", "cursor"], "readwrite");
   const owed = new Set(await writing.objectStore("waiting").getAllKeys());
   for (const kind of KINDS) {
     if (owed.has(`${kind}/*`)) continue;
@@ -663,6 +723,7 @@ async function pull(): Promise<void> {
     for (const record of coming[kind]) if (!ours(record.id)) await store.put(record as never);
     for (const record of kept) await store.put(record as never);
   }
+  await writing.objectStore("cursor").put(cursor, "folder");
   await writing.done;
 }
 
@@ -812,6 +873,8 @@ export async function clearAll(): Promise<void> {
   await Promise.all([
     database.clear("appointments"), database.clear("series"),
     database.clear("cards"), database.clear("people"),
+    /* An emptied mirror starts its reading of the folder over, whole. */
+    database.clear("cursor"),
   ]);
   await mirror("termine", "serien");
   /* Through `settled` like every other write: emptying a calendar while the folder

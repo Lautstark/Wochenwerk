@@ -1,4 +1,5 @@
-import { Ablage, announceFolder, announcedFolder, stopAnnouncing } from "@lautstark/sicherung/ablage";
+import { Ablage, announceFolder, announcedFolder, stopAnnouncing, type Cursor } from "@lautstark/sicherung/ablage";
+export type { Cursor };
 import type { Appointment, Card, Person, Series } from "./model.js";
 
 /* The calendar in a folder, rather than only in this browser.
@@ -19,7 +20,10 @@ export type Filed = Appointment | Card | Person | Series;
 /* `files: []` — nothing here keeps a picture beside a record, and saying so
    spares every delete a listing of its whole folder, which on a share across
    the house was the seconds between pressing Löschen and the sheet closing. */
-export const ablage = new Ablage({ app: "wochenwerk", kinds: KINDS, files: [] });
+/* `journal`: every write is also noted in this browser's own journal, and a look
+   reads the journals rather than every record (sicherung's adr/0002). On the
+   household's share a look was 14 s and is now a few round trips. */
+export const ablage = new Ablage({ app: "wochenwerk", kinds: KINDS, files: [], journal: true });
 export const supported = Ablage.supported;
 
 /** Whether the folder is the store rather than a copy of one. */
@@ -138,9 +142,24 @@ export const conflicts = () => ablage.conflicts();
    poll rather than a subscription, because a folder that syncs from elsewhere
    has nothing to notify with — the file simply differs the next time it is read.
    Half a minute is chosen against the thing being shared: a household planning a
-   week is not racing anyone. */
-export const watchFolder = (onChange: () => void) =>
-  ablage.watch(30_000, changes => { if (changes.length) onChange(); });
+   week is not racing anyone.
+
+   The tick reads the folder every time, because finding out is cheap now: `look`
+   says from the journals what changed and `pull` reads only that. The package's
+   `watch` read every record to find out, which is what a look cost on the share. */
+export const watchFolder = (onTick: () => Promise<unknown>) => {
+  /* One at a time: on a share that stops answering a tick can outlast the next,
+     and stacking them would only queue the same read. */
+  let running = false;
+  const timer = setInterval(() => {
+    if (running) return;
+    running = true;
+    void onTick().catch(() => undefined).finally(() => { running = false; });
+  }, 30_000);
+  return () => clearInterval(timer);
+};
+/** What changed since `cursor`, from the folder's journals. */
+export const look = (cursor: Cursor | null) => ablage.look(cursor);
 
 /* What lies at the top of the chosen folder, and how to gather everything into
    one place inside it. A picker only offers folders that exist, so somebody who
