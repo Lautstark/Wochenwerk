@@ -96,10 +96,6 @@ body { margin: 0; min-width: 980px; background: var(--ground); }
 .span--timed .span__what { grid-area: auto; }
 .span__fill.round-left, .span--timed .span__gone.round-left { border-top-left-radius: 999px; border-bottom-left-radius: 999px; }
 .span__fill.round-right, .span--timed .span__gone.round-right { border-top-right-radius: 999px; border-bottom-right-radius: 999px; }
-.span--timed.saying { box-shadow: none; border-radius: 0; }
-.span--timed.saying .span__fill { box-shadow: 0 0 0 .34rem #2b3440, 0 .9rem 2.2rem rgba(0, 0, 0, .42); }
-.span--timed.saying .round-left { border-top-left-radius: 1.6rem; border-bottom-left-radius: 1.6rem; }
-.span--timed.saying .round-right { border-top-right-radius: 1.6rem; border-bottom-right-radius: 1.6rem; }
 .span .badge { width: 1.4rem; height: 1.4rem; }
 .span .face { width: 1.4rem; height: 1.4rem; box-shadow: 0 0 0 .12rem var(--paper); }
 .span .face + .face { margin-left: -.4rem; }

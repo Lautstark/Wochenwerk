@@ -163,7 +163,11 @@
             {@const over = run.days[run.days.length - 1] < b.dates[b.todayIndex]}
             {@const todayColumn = column(b, b.todayIndex)}
             {@const cut = todayColumn > first && todayColumn <= last ? todayColumn - first + 1 : 0}
-            {@const pieces = run.arrives || run.leaves ? piecesOf(run, last - first + 1) : []}
+            <!-- Said out loud, a stretch with times is lifted like any other: the
+                 whole bar over its days with its picture large in the middle. Its
+                 pieces are how it lies in the band; lifted, a picture squeezed
+                 into the evening's sliver of Sunday was cut off at both sides. -->
+            {@const pieces = (run.arrives || run.leaves) && run !== litRun ? piecesOf(run, last - first + 1) : []}
             <div class="span{run === litRun ? " saying" : ""}{run.before ? " span--from" : ""}{run.after ? " span--into" : ""}{over ? " gone" : ""}{pieces.length ? " span--timed" : ""}" style="grid-column:{first} / span {last - first + 1}; grid-row:{run.lane + 1}">
               {#each pieces as piece}<i class="span__fill{rounded(piece)}" style={placed(piece)}></i>{/each}
               {#if cut}{#each pieces.filter(piece => piece.from < cut) as piece}<i class="span__gone{rounded(piece)}" style={placed(piece, cut)}></i>{/each}{/if}

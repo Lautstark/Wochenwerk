@@ -524,6 +524,23 @@ test("a visit from one Sunday evening to the next Sunday morning is one bar, fro
     expect(morning.width).toBeGreaterThan(next.width * .1);
   }
 });
+test("a stretch with times said out loud is lifted whole, with its picture all there", async ({ page }) => {
+  await holdSpeech(page);
+  const visit: Series = { id: "besuch", pattern: { kind: "daily" }, from: WEEK[1], until: "2026-09-13", allDay: true,
+    arrives: "18:00", leaves: "10:00", skipped: [], createdAt: 0, updatedAt: 0,
+    shape: { title: "Malte zu Besuch", symbols: [symbol("Besuch")], options: [], people: [], showPeople: false } };
+  await at(page, "19:00", WEEK[1]);
+  await openBoard(page, { series: [visit], settings: { voice: VOICE }, appointments: [kita(WEEK[2])] });
+  await expect(bars(page)).toHaveClass(/span--timed/);
+  await page.keyboard.press("Space");
+  await expect.poll(() => spoken(page)).toEqual(["Es ist Dienstagabend. Heute ist Malte zu Besuch."]);
+  await expect(bars(page)).toHaveClass(/saying/);
+  await expect(bars(page)).not.toHaveClass(/span--timed/);
+  const bar = await box(bars(page)), badge = await box(bars(page).locator(".badge"));
+  expect(badge.x).toBeGreaterThanOrEqual(bar.x);
+  expect(badge.x + badge.width).toBeLessThanOrEqual(bar.x + bar.width);
+});
+
 
 test("a Feiertag over two days is one bar across both", async ({ page }) => {
   await at(page, "09:30", "2026-12-22");
