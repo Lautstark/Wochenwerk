@@ -54,7 +54,14 @@
     return editing === "day" ? first.replace(fact, typed.trim()) : first;
   };
   /* Beside its own day sentence, a stretch with times lists its coming and going. */
-  let listed = $derived(ownDay ? lines.filter(line => line.moment) : lines);
+  /* Beside its own day sentence, everything else it says: a stretch's coming and
+     going, and an absence's *Bald fahren wir weg* and *Morgen fahren wir weg* on
+     the days before — said by the board either way, so shown either way. */
+  let listed = $derived(ownDay ? lines.filter(line => !dayLines.includes(line)) : lines);
+  /* When the day sentence is said: after the day, and across days with times
+     only while the stretch is there. */
+  let dayWhen = $derived(["nach „Es ist …“", ...(s.spans && !s.whole
+    ? [s.from && `am ersten Tag ab ${s.from}`, s.to && `am letzten Tag bis ${s.to}`] : [])].filter(Boolean).join(", "));
   export const summary = () => ownDay ? fact : listed[0] ? shown(listed[0]) : "";
 
   /** What a save renders ahead of the key press: exactly what is listed here. */
@@ -68,7 +75,7 @@
 
 <div class="sentences">
   {#if ownDay}
-    <div class="sentence"><PlayButton label="Satz anhören" text={dayText} hear={preview} nothing="Erst einen Satz eintippen." trouble={words => { why = words; }} /><input class="say__line" type="text" autocomplete="off" aria-label="Satz über den Tag" placeholder={proposedFact || "z. B. Heute fahren wir zu Oma."} value={editing === "day" ? typed : fact} onfocus={() => { editing = "day"; typed = fact; }} oninput={event => { typed = event.currentTarget.value; }} onblur={() => { keepFact(typed); editing = null; }} onkeydown={event => keys(event, fact)} /><span class="sentence__when">nach „Es ist …“</span></div>
+    <div class="sentence"><PlayButton label="Satz anhören" text={dayText} hear={preview} nothing="Erst einen Satz eintippen." trouble={words => { why = words; }} /><input class="say__line" type="text" autocomplete="off" aria-label="Satz über den Tag" placeholder={proposedFact || "z. B. Heute fahren wir zu Oma."} value={editing === "day" ? typed : fact} onfocus={() => { editing = "day"; typed = fact; }} oninput={event => { typed = event.currentTarget.value; }} onblur={() => { keepFact(typed); editing = null; }} onkeydown={event => keys(event, fact)} /><span class="sentence__when">{dayWhen}</span></div>
   {/if}
   {#each listed as line, index (index)}
     <div class="sentence"><PlayButton label="Satz anhören" text={() => editing === line.moment ? typed : shown(line)} hear={preview} nothing="" trouble={words => { why = words; }} />{#if rewritable && line.moment}<input class="say__line" type="text" autocomplete="off" aria-label="Satz, {line.when}" placeholder={line.text} value={editing === line.moment ? typed : shown(line)} onfocus={() => { editing = line.moment!; typed = shown(line); }} oninput={event => { typed = event.currentTarget.value; }} onblur={() => { keep(line, typed); editing = null; }} onkeydown={event => keys(event, shown(line))} />{:else}<span class="sentence__text">{line.text}</span>{/if}<span class="sentence__when">{line.when}</span></div>

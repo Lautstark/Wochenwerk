@@ -391,8 +391,13 @@ test("the Ansage fold in an appointment", async ({ page }) => {
   await expect(line).toHaveValue("");
   await expect(line).toHaveAttribute("placeholder", "z. B. Heute fahren wir zu Oma.");
   await expect(fold.getByLabel("Vorher sagen: „Bald fahren wir weg.“")).not.toBeChecked();
+  /* Nothing said ahead until it is ticked; then both sentences are listed. */
+  await expect(fold.locator(".sentence__text", { hasText: "Morgen fahren wir weg." })).toHaveCount(0);
   await page.mouse.move(0, 0);
   await expect(fold).toHaveScreenshot("termin-ansage.png");
+  await fold.getByLabel("Vorher sagen: „Bald fahren wir weg.“").check();
+  await expect(fold.locator(".sentence__text", { hasText: "Bald fahren wir weg." })).toBeVisible();
+  await expect(fold.locator(".sentence__text", { hasText: "Morgen fahren wir weg." })).toBeVisible();
 });
 
 /*

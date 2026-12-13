@@ -394,6 +394,7 @@ test("a visit from one Sunday evening to the next Sunday morning is one stretch 
   const fold = again.locator("details.more").filter({ has: page.locator("summary", { hasText: "Ansage" }) });
   await fold.locator("summary").click();
   await expect(fold.getByRole("textbox", { name: "Satz über den Tag" })).toBeVisible();
+  await expect(fold.getByText("nach „Es ist …“, am ersten Tag ab 18:00, am letzten Tag bis 10:00")).toBeVisible();
   const soon = fold.getByRole("textbox", { name: "Satz, bis 20 Minuten vor dem Kommen" });
   await expect(soon).toHaveValue("Gleich kommt Besuch.");
   await expect(fold.getByRole("textbox", { name: "Satz, in der Viertelstunde vor dem Gehen" })).toHaveValue("Besuch ist gleich fertig.");
