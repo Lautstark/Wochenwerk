@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { announce, vocabulary, weatherLine, weatherSentences, type Household } from "../src/announce.js";
-import { degrees, hoursOf, laterOf, skyOf, weatherAt, type Answer, type Hour, type Weather } from "../src/weather.js";
+import { degrees, hoursOf, laterOf, skyOf, turns, weatherAt, type Answer, type Hour, type Weather } from "../src/weather.js";
 import type { Appointment, Card } from "../src/model.js";
 
 /* An Open-Meteo answer, in the shape the request asks for, for an invented Monday
@@ -109,6 +109,17 @@ describe("later", () => {
     expect(laterOf("sonne", [])).toBeUndefined();
   });
 
+  it("is listed whole by turns, which a longer afternoon adds nothing to", () => {
+    const key = (list: ReturnType<typeof turns>) => list.map(({ sky, later }) => `${sky}/${later ?? ""}`).sort();
+    expect(key(turns(5))).toEqual(key(turns()));
+    /* The turns the rules forbid are not among them. */
+    expect(key(turns())).not.toContain("regen/regen");
+    expect(key(turns())).not.toContain("sonne/trocken");
+    expect(key(turns())).not.toContain("nacht/wolken");
+    expect(key(turns())).not.toContain("regen/wolken");
+    expect(key(turns())).toContain("schnee/sonne");
+  });
+
   it("is read from two hours on and stops at eight in the evening", () => {
     /* Rain in the next hour is now as far as a child is concerned, and rain at
        nine at night is after the board stops talking about the day. */
@@ -165,7 +176,7 @@ describe("in the announcement", () => {
   const snow = weatherAt(fixture.weather, at("08:30"));
 
   it("stands straight after the day, and before what is happening", () => {
-    expect(announce([kita()], local("08:30"), house, undefined, snow).map(line => line.text)).toEqual([
+    expect(announce([kita()], local("08:30"), house, { weather: snow }).map(line => line.text)).toEqual([
       "Es ist Montagmorgen.",
       "Draußen schneit es, und später scheint die Sonne.",
       "Jetzt ist Kita.",
@@ -173,7 +184,7 @@ describe("in the announcement", () => {
   });
 
   it("points the board at the weather mark while it is said", () => {
-    expect(announce([kita()], local("08:30"), house, undefined, snow)[1]!.about).toBe("wetter");
+    expect(announce([kita()], local("08:30"), house, { weather: snow })[1]!.about).toBe("wetter");
   });
 
   it("is left out when there is no weather, switched off or too old", () => {
@@ -184,7 +195,7 @@ describe("in the announcement", () => {
     const cards: Card[] = [{ id: "s", name: "Schlitten", updatedAt: 0 }, { id: "p", name: "Puzzle", updatedAt: 0 }];
     const home: Household = { cards: new Map(cards.map(card => [card.id, card])), people: new Map() };
     const open = kita({ title: "Vormittag", options: ["s", "p"] });
-    expect(announce([open], local("08:30"), home, undefined, snow).map(line => line.text))
+    expect(announce([open], local("08:30"), home, { weather: snow }).map(line => line.text))
       .toEqual(["Jetzt darfst du aussuchen: Schlitten oder Puzzle. Was möchtest du tun?"]);
   });
 });

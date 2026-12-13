@@ -56,6 +56,7 @@ export function hoursOf(answer: Answer | null | undefined): Hour[] {
 
 /** What the sky is doing, in the words a child has for it. */
 export type Sky = "sonne" | "wolken" | "regen" | "schnee" | "gewitter" | "nacht";
+export const SKIES: readonly Sky[] = ["sonne", "wolken", "regen", "schnee", "gewitter", "nacht"];
 /** What the rest of the day brings, where that differs: a sky, or the rain stopping. */
 export type Later = "sonne" | "wolken" | "regen" | "schnee" | "gewitter" | "trocken";
 /** Said only at the ends. In between, temperature is not news. */
@@ -158,6 +159,28 @@ export function laterOf(now: Sky, ahead: readonly Sky[]): Later | undefined {
      said on every winter morning there is. */
   if (now === "nacht" && later === "wolken") return undefined;
   return later;
+}
+
+/**
+ * Every turn a day can take: each sky now, with each thing `laterOf` can say
+ * about the rest of it. Asked of `laterOf` itself rather than written out a
+ * second time, so the sentences prepared ahead of a press are always the ones
+ * that can be said.
+ *
+ * `laterOf` reads only which skies lie ahead and how many of each, and every
+ * answer it gives is reached with two hours ahead at most. Three is a margin;
+ * a test checks that a longer afternoon finds nothing new.
+ */
+export function turns(depth = 3): { sky: Sky; later: Later | undefined }[] {
+  const aheads: Sky[][] = [[]];
+  for (let length = 1, last: Sky[][] = [[]]; length <= depth; length++)
+    aheads.push(...(last = last.flatMap(ahead => SKIES.map(sky => [...ahead, sky]))));
+  const found = new Map<string, { sky: Sky; later: Later | undefined }>();
+  for (const sky of SKIES) for (const ahead of aheads) {
+    const later = laterOf(sky, ahead);
+    found.set(`${sky}/${later ?? ""}`, { sky, later });
+  }
+  return [...found.values()];
 }
 
 /** The temperature as the board writes it: a real minus sign, and degrees. */

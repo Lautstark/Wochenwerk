@@ -170,7 +170,7 @@ export async function saying(at: Date): Promise<Utterance[]> {
   return announce(appointments, at, {
     cards: new Map(cards.map(card => [card.id, card])),
     people: new Map(people.map(person => [person.id, person])),
-  }, ahead, weather);
+  }, { awayFrom: ahead, weather });
 }
 
 

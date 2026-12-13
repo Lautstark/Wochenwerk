@@ -676,7 +676,7 @@ describe("a stretch away from home", () => {
      handed in, so this needs no store and no clock: what the calendar found is
      the argument. */
   const pressed = (week: Appointment[], moment: Date, awayFrom?: string) =>
-    announce(week, moment, house(), awayFrom).map(line => line.text);
+    announce(week, moment, house(), { awayFrom }).map(line => line.text);
   /* Local dates, the way the rest of the app writes them: `toISOString` turns a
      central European midnight into the day before. */
   const days = (count: number) => {
@@ -703,9 +703,9 @@ describe("a stretch away from home", () => {
     /* The bar grows while the sentence lasts. Past Sunday there is nothing on
        the wall to point at, and the sentence is said all the same. */
     const trip = appointment(undefined, undefined, { id: "urlaub", date: days(3), away: true, title: "Urlaub" });
-    const lines = announce([trip], at("09:00"), house(), days(3));
+    const lines = announce([trip], at("09:00"), house(), { awayFrom: days(3) });
     expect(lines.at(-1)).toMatchObject({ text: "Bald fahren wir weg.", about: "urlaub" });
-    expect(announce([], at("09:00"), house(), days(3)).at(-1)!.about).toBeUndefined();
+    expect(announce([], at("09:00"), house(), { awayFrom: days(3) }).at(-1)!.about).toBeUndefined();
   });
 
   it("still says it on the last day of the horizon", () => {
@@ -737,7 +737,7 @@ describe("a stretch away from home", () => {
     /* While there is something for the child to do, the announcement is only
        that — a sentence about next week in front of it is a sentence in the way. */
     const week = [appointment("08:00", "09:00", { symbols: [], options: ["s"] })];
-    const lines = announce(week, at("08:30"), house([card("s", "Schwimmbad")]), days(2));
+    const lines = announce(week, at("08:30"), house([card("s", "Schwimmbad")]), { awayFrom: days(2) });
     expect(lines).toHaveLength(1);
     expect(lines[0]!.text).toContain("aussuchen");
   });
@@ -745,7 +745,7 @@ describe("a stretch away from home", () => {
   it("is played from clips a recorder was asked for", () => {
     const known = new Set(vocabulary());
     for (const ahead of [1, 3, 7]) {
-      const parts = announce([], at("09:00"), house(), days(ahead)).at(-1)!.parts as Part[];
+      const parts = announce([], at("09:00"), house(), { awayFrom: days(ahead) }).at(-1)!.parts as Part[];
       expect(parts.every(part => !part.own && known.has(part.say))).toBe(true);
     }
   });

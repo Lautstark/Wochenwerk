@@ -1,6 +1,6 @@
 import { allDay, board, bornOn, cardSays, dayFact, daypartTimes, iso, minute, notAtHome, reading, snapped, spokenName, undecided,
   type Appointment, type Card, type Moment, type Person } from "./model.js";
-import { wet, type Feel, type Later, type Sky, type Weather } from "./weather.js";
+import { turns, type Feel, type Later, type Sky, type Weather } from "./weather.js";
 
 /* The week, one moment, and what is said out loud about it. See docs/speech.md
    for the catalogue and for why none of it carries a clock time or a date.
@@ -254,12 +254,19 @@ const deepest = (of: Appointment[]) =>
   [...of].sort((a, b) => snapped(b.start!) - snapped(a.start!) || snapped(a.end!) - snapped(b.end!))[0]!;
 
 /**
+ * What reaches past the week and the household, each found elsewhere and handed
+ * in: the next day the household is away (from the calendar, beyond this week),
+ * and today's weather (from what forecast.ts holds). Either may be missing.
+ */
+export type Beyond = { awayFrom?: string; weather?: Weather };
+
+/**
  * What the board says when the button is pressed: two or three short sentences,
  * always in the same order, chosen without any state of their own — and four
  * where two things genuinely run beside each other, which is the one place the
  * shape widens and the order still holds.
  */
-export function announce(week: Appointment[], at: Date, household: Household, awayFrom?: string, weather?: Weather): Utterance[] {
+export function announce(week: Appointment[], at: Date, household: Household, { awayFrom, weather }: Beyond = {}): Utterance[] {
   const now = reading(at), today = iso(at);
   /* Parallel appointments share the width of the day, and there are two ways for
      them to be parallel.
@@ -386,16 +393,11 @@ function weatherParts({ sky, feel, later }: Weather): Part[] {
 
 /** Every weather sentence there is, for preparing them ahead of the press. */
 export function weatherSentences(): string[] {
-  const skies: Sky[] = ["sonne", "wolken", "regen", "schnee", "gewitter", "nacht"];
   const feels: (Feel | undefined)[] = [undefined, "kalt", "warm", "heiß"];
-  const laters: (Later | undefined)[] = [undefined, "sonne", "wolken", "regen", "schnee", "gewitter", "trocken"];
   const said = new Set<string>();
-  for (const sky of skies) for (const feel of feels) for (const later of laters) {
-    /* Only the turns `laterOf` can actually produce: no change to the same sky,
-       no rain stopping where none fell, no grey arriving after dark. */
-    if (later === sky || (later === "trocken" && !wet(sky)) || (sky === "nacht" && later === "wolken")) continue;
-    if (later === "wolken" && wet(sky)) continue;
-    /* Snow on a warm day is the forecast's to explain, and not worth preparing a clip for. */
+  for (const { sky, later } of turns()) for (const feel of feels) {
+    /* Snow on a warm day is the forecast's to explain, and not worth preparing a
+       clip for. Should it come, the sentence is played from its clauses. */
     if (sky === "schnee" && (feel === "warm" || feel === "heiß")) continue;
     for (const line of weatherLine({ sky, temperature: 0, ...(feel ? { feel } : {}), ...(later ? { later } : {}) })) said.add(line.text);
   }
