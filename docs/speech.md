@@ -75,10 +75,10 @@ stand in the same shape, *Es ist …* and *Heute ist …*, and at this age a par
 is easier to follow than an ellipsis.
 
 **A stretch with times is the day, from the first morning to the last minute.**
-A visit from Sunday at six to the Sunday after at ten (ADR 007) is drawn as an
-evening card on the first day and a morning card on the last, and neither is
-spoken as a card. The evening card ends at bedtime because the board's day does,
-not because Oma goes. Announced like a timed appointment it would say *Besuch
+A visit from Sunday at six to the Sunday after at ten (ADR 007) is one bar in
+the band, and its first and last day carry a time. They are still days of the
+bar and never spoken as appointments that run. The first day's record ends at
+bedtime because the board's day does, not because Oma goes. Announced like a timed appointment it would say *Besuch
 ist gleich fertig* at a quarter past eight, and *gleich kommt Oma* would be a
 promise about a clock time. So the edge days are what the days between them are,
 a fact about the day. The first day says *und Oma kommt* from the morning on,

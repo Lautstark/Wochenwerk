@@ -87,6 +87,19 @@ body { margin: 0; min-width: 980px; background: var(--ground); }
    the whole message. */
 .span__gone { grid-row: 1; align-self: stretch;
   background: color-mix(in oklab, var(--ash) 78%, #9aa3ad); }
+/* A stretch with times is drawn in pieces, each carrying the bar's own surface,
+   so the bar can stop partway across the day it begins on and the one it ends on.
+   The span itself is then only the place the pieces stand in. */
+.span--timed { background: none; box-shadow: none; border-radius: 0; overflow: visible; }
+.span__fill { grid-row: 1; align-self: stretch; background: var(--paper); box-shadow: 0 .1rem .35rem rgba(0, 0, 0, .18); }
+.span--timed .span__gone { position: relative; z-index: 0; }
+.span--timed .span__what { grid-area: auto; }
+.span__fill.round-left, .span--timed .span__gone.round-left { border-top-left-radius: 999px; border-bottom-left-radius: 999px; }
+.span__fill.round-right, .span--timed .span__gone.round-right { border-top-right-radius: 999px; border-bottom-right-radius: 999px; }
+.span--timed.saying { box-shadow: none; border-radius: 0; }
+.span--timed.saying .span__fill { box-shadow: 0 0 0 .34rem #2b3440, 0 .9rem 2.2rem rgba(0, 0, 0, .42); }
+.span--timed.saying .round-left { border-top-left-radius: 1.6rem; border-bottom-left-radius: 1.6rem; }
+.span--timed.saying .round-right { border-top-right-radius: 1.6rem; border-bottom-right-radius: 1.6rem; }
 .span .badge { width: 1.4rem; height: 1.4rem; }
 .span .face { width: 1.4rem; height: 1.4rem; box-shadow: 0 0 0 .12rem var(--paper); }
 .span .face + .face { margin-left: -.4rem; }
@@ -251,14 +264,6 @@ header { height: var(--head-day); display: flex; align-items: center; justify-co
 .card .face { width: 1.4rem; height: 1.4rem; box-shadow: 0 0 0 .12rem var(--paper); }
 .card .face b { font-size: .52rem; }
 .card .face + .face { margin-left: -.42rem; }
-
-/* The first evening and the last morning of a stretch with times: cut flat where
-   the stretch carries on, the way the bar is cut flat where it leaves the week.
-   The shape says „and it goes on" without a word or an arrow. */
-.card.goes-on { border-bottom-left-radius: .2rem; border-bottom-right-radius: .2rem; }
-.card.came { border-top-left-radius: .2rem; border-top-right-radius: .2rem; }
-.icon.guest .face { width: 100%; height: 100%; box-shadow: none; }
-.icon.guest .face b { font-size: min(1.6rem, 30cqh); }
 
 /* Now is not a line and not a marker: the appointment that is running lies on top of
    the board. It is lifted by its shadow and picked out by a frame of the day's own

@@ -1,4 +1,4 @@
-import { allDay, board, bornOn, cardSays, dayFact, daypartTimes, iso, minute, notAtHome, reading, snapped, spokenName, undecided,
+import { allDay, banded, board, bornOn, cardSays, dayFact, daypartTimes, iso, minute, notAtHome, reading, snapped, spokenName, undecided,
   type Appointment, type Card, type Moment, type Person } from "./model.js";
 import { turns, type Feel, type Later, type Sky, type Weather } from "./weather.js";
 
@@ -219,13 +219,14 @@ const tie = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 const byStart = (a: Appointment, b: Appointment) =>
   snapped(a.start!) - snapped(b.start!) || snapped(a.end!) - snapped(b.end!)
   || tie(a.title ?? "", b.title ?? "") || tie(a.id, b.id);
-/* The first evening and the last morning of a stretch with times are drawn as
-   cards, and they are not appointments that start and run out: the evening card
-   ends at bedtime because the board's day does, not because the guest goes. So
+/* The first evening and the last morning of a stretch with times carry a time,
+   and they are days of the bar, not appointments that start and run out: the
+   first one ends at bedtime because the board's day does, not because the guest
+   goes. So
    they are never *now* or *next* — *Besuch ist gleich fertig* at a quarter past
    eight would be the board making that mistake out loud. The day sentence says
    them, as the fact about the day they are (ADR 007). */
-const timedOn = (week: Appointment[], date: string) => week.filter(item => item.date === date && !allDay(item) && !item.part).sort(byStart);
+const timedOn = (week: Appointment[], date: string) => week.filter(item => item.date === date && !banded(item)).sort(byStart);
 /* What the day sentence counts as a fact of today at this minute: every all-day
    appointment, the first day of a stretch from the morning on — the guest is
    coming today — and its last day until the time it ends, and not after: at

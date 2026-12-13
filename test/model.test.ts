@@ -228,17 +228,20 @@ describe("a stretch that starts and ends at a time", () => {
     expect(edgesOn("2026-09-06", "2026-09-06", "2026-09-06", "18:00", "20:00")).toEqual({ start: "18:00", end: "20:00", part: undefined });
   });
 
-  it("draws a bar over the days between and nothing more, across the week's edge", () => {
-    /* The first week ends on the arrival Sunday: no bar there at all. The second
-       week starts inside the stretch — but the Sunday before it was the evening
-       card, not a day of the bar, so the bar does not claim to come in from it. */
+  it("is one bar from its first day to its last, carrying both times, across the week's edge", () => {
+    /* The first week ends on the arrival Sunday: the bar is that Sunday alone,
+       from six, and it goes on. The second week starts inside the stretch, which
+       came in from the Sunday before, and ends on its own Sunday at ten. */
     const first = ["2026-08-31", "2026-09-01", "2026-09-02", "2026-09-03", "2026-09-04", "2026-09-05", "2026-09-06"];
-    expect(runsOf(expand(visit, first[0], first[6]), first, new Map([["v", visit]]))).toEqual([]);
+    const [evening, ...none] = runsOf(expand(visit, first[0], first[6]), first, new Map([["v", visit]]));
+    expect(none).toEqual([]);
+    expect(evening).toMatchObject({ days: [first[6]], arrives: "18:00", before: false, after: true });
+    expect(evening.leaves).toBeUndefined();
     const second = ["2026-09-07", "2026-09-08", "2026-09-09", "2026-09-10", "2026-09-11", "2026-09-12", "2026-09-13"];
     const [run, ...more] = runsOf(expand(visit, second[0], second[6]), second, new Map([["v", visit]]));
     expect(more).toEqual([]);
-    expect(run.days).toEqual(second.slice(0, 6));
-    expect([run.before, run.after]).toEqual([false, false]);
+    expect(run).toMatchObject({ days: second, leaves: "10:00", before: true, after: false });
+    expect(run.arrives).toBeUndefined();
   });
 
   it("counts the edge days as away where the stretch is", () => {

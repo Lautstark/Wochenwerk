@@ -42,25 +42,31 @@ second week. Also rejected: a first and a last record that carry an open edge,
 to every line of code that has ever drawn a card, and to the board on the wall
 until it reloads.
 
-**2. The two edge days are drawn in the column, with their edge filled in.**
+**2. The two edge days stay in the band, and cover only their part of the day.**
 `expand` gives the first day `start: arrives` and the last day `end: leaves`,
-like any timed appointment, and fills the other end with the edge of the
-board's day: the evening of the first day ends at `board.to`, bedtime, and the
-morning of the last day begins at `board.from`, getting up. That is the stretch
-as a two-year-old lives it. Oma comes at supper and is there until bed. On the
-last morning she is there from getting up until ten. Between those two days she
-is there all day, and those days are the bar.
+and fills in the other edge with the edge of the board's day: `board.to` on the
+evening of the first day, `board.from` on the morning of the last. Each edge
+day is marked with `part: "first"` or `part: "last"`. With that mark it is a day
+of the bar (`banded`), not a card in the column. The bar is the visit, and
+it runs from the first day to the last.
 
-Each edge day is marked with `part: "first"` or `part: "last"` on the
-appointment. That is what tells the readers that the filled-in edge is not an
-ending: the evening card does not finish at bedtime, and the morning card did
-not start at seven. A browser on the old code sees two ordinary timed
-appointments and a bar between them. Nothing breaks there, and it is close to
-right.
+On those two days the bar reaches only across the part of the column the
+stretch is there for. On the first Sunday it begins where six o'clock stands in
+the board's day, most of the way across, and on the last Sunday it ends where
+ten o'clock stands. The band has no clock. A two-year-old reads a bar that
+starts late on Sunday and stops early on the next Sunday, and Malte is in it
+from the moment the bar is. The calendar writes the times into its own band
+instead: *ab 18:00*, *bis 10:00*.
 
-A first day edited on its own is stored with its filled-in times and its
-`part`, like any edited day. Changing the stretch's times rewrites the edge days
-stored for it.
+An earlier version of this decision drew the two edge days as cards in the
+column, from six until bedtime and from getting up until ten. That was right
+about the hours and wrong about the visit. The bar was the visit everywhere
+else and missing on the two days it started and ended, and the household said
+so the same afternoon.
+
+The filled-in edge keeps a reader that has never heard of `part` working: it
+sees two ordinary timed cards and a bar between them. Nothing breaks there, and
+it is close to right.
 
 **3. The edge days are spoken as the day, not as a running appointment.** A
 visit is a fact about the day, and the day sentence already says it: *Es ist

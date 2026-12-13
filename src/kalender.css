@@ -168,6 +168,9 @@ a.btn { text-decoration: none; }
 .whole--into { border-top-right-radius: 2px; border-bottom-right-radius: 2px; margin-right: 0; }
 .whole.choice { border-style: dashed; border-color: var(--line); }
 .whole__name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* A stretch with times says them beside its name: the band is drawn over whole
+   days, and „ab 18:00" is what says the first of them is only an evening. */
+.whole__when { flex: 0 0 auto; color: var(--muted, inherit); font-variant-numeric: tabular-nums; opacity: .8; }
 .whole__who { display: inline-flex; }
 .whole__who .whole__face + .whole__face { margin-left: -6px; }
 .whole__face { position: relative; display: inline-flex; }

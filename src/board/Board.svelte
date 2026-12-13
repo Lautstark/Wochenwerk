@@ -3,7 +3,7 @@
      class the stylesheet already knows; what changed in the move to Svelte is
      only that the markup is written once here rather than assembled into a
      string on every minute. */
-  import { allDay, bornOn, dayLabel, drawnSymbols, iso, undecided, weekdays, type Appointment, type SymbolRef } from "../model.js";
+  import { allDay, banded, board as window, bornOn, minute, dayLabel, drawnSymbols, iso, undecided, weekdays, type Appointment, type SymbolRef } from "../model.js";
   import { pictureFor } from "../symbols.js";
   import { crown, dayparts, place, pos, reached, skies, type Built } from "./layout.js";
   import { saum } from "./saum.js";
@@ -46,6 +46,36 @@
     return `--t:${top}%;--h:${height}%;left:calc(${left}% + 3px);width:calc(${width}% - 6px);--lane:${1 + lane}`;
   };
 
+  /* A stretch with times is in the band from its first day to its last (ADR 007),
+     and on those two days it covers only the part of the day it is there for:
+     Malte comes on Sunday at six, so on Sunday the bar begins most of the way
+     across the column, where six o'clock stands in the day the column draws. The
+     band has no clock, and a child reads it the way the column reads: the bar
+     starts late in the day, and ends early on the last one.
+
+     A column is one cell of the band's subgrid, so that part is a width inside
+     the cell — the only length that knows how wide that day is drawn, today's
+     being wider than the rest. So a stretch with times is drawn in pieces: the
+     part of its first day, the whole days between, the part of its last day. */
+  type Piece = { from: number; to: number; width?: number; end?: boolean; left: boolean; right: boolean };
+  const share = (time: string) =>
+    Math.min(.92, Math.max(.08, (minute(time) - minute(window.from)) / (minute(window.to) - minute(window.from))));
+  function piecesOf(run: Built["runs"][number]): Piece[] {
+    const count = run.days.length, pieces: Piece[] = [];
+    const head = run.arrives ? 1 : 0, tail = run.leaves && count > head ? 1 : 0;
+    if (head) pieces.push({ from: 1, to: 2, width: (1 - share(run.arrives!)) * 100, end: true, left: true, right: count === 1 && !run.after });
+    if (count - head - tail > 0) pieces.push({ from: 1 + head, to: count + 1 - tail, left: !head && !run.before, right: !tail && !run.after });
+    if (tail) pieces.push({ from: count, to: count + 1, width: share(run.leaves!) * 100, left: false, right: true });
+    return pieces;
+  }
+  const placed = (piece: Piece, until = piece.to) =>
+    `grid-column:${piece.from} / ${Math.min(until, piece.to)}` + (piece.width === undefined ? "" : `;width:${piece.width.toFixed(1)}%;justify-self:${piece.end ? "end" : "start"}`);
+  const rounded = (piece: Piece) => `${piece.left ? " round-left" : ""}${piece.right ? " round-right" : ""}`;
+  /* The picture stands on the largest piece: the days between where there are
+     any, otherwise the evening or the morning it has. Centred over the whole run
+     it would stand over a part of the first day the bar does not reach. */
+  const mainOf = (pieces: Piece[]) => pieces.find(piece => piece.width === undefined) ?? pieces[0]!;
+
   const column = (b: Built, index: number) => index + 1 + (index >= b.todayIndex ? 1 : 0);
   let lanes = $derived(built?.runs.length ? Math.max(...built.runs.map(run => run.lane)) + 1 : 0);
   /* What the voice is on, and the days it covers: one day for an appointment or a
@@ -56,7 +86,7 @@
      names the record of the day it starts on and the bar is drawn from whichever
      day of it the week begins with. */
   let litApp = $derived(built?.appointments.find(item => item.id === view.lit));
-  let litRun = $derived(built && litApp && allDay(litApp)
+  let litRun = $derived(built && litApp && banded(litApp)
     ? built.runs.find(run => run.appointment.id === litApp!.id || (run.days.includes(litApp!.date) && !!litApp!.series && run.appointment.series === litApp!.series))
     : undefined);
   /* Between the lit things, and under a sentence about nothing on the board,
@@ -96,15 +126,8 @@
 {#snippet card(b: Built, placed: ReturnType<typeof place>[number])}
   {@const a = placed.appointment}
   {@const offered = offeredOf(b, a)}
-  {@const items = itemsOf(b, a)}
-  <!-- The first evening and the last morning of a stretch with times are cards
-       of the bar that runs between them (ADR 007): flat on the edge where the
-       stretch goes on into the next day or came from the one before, and carrying
-       the people the way the bar does. A guest with no picture is the guest's
-       face, large, where a picture would be — a card with nothing in the middle
-       and a small face in its corner says nothing across a room. -->
-  <div class={["card", past(b, a) ? "past" : "", current(b, a) ? "current" : "", undecided(a) ? "open" : "", placed.lanes > 1 ? "parallel" : "", view.lit === a.id ? "saying" : "", a.part === "first" ? "goes-on" : "", a.part === "last" ? "came" : ""].filter(Boolean).join(" ")}
-       style={boxOf(placed)} data-id={a.id}><span class="icons">{#if undecided(a)}<span class="ask" aria-hidden="true">?</span><span class="offers" style="--count:{Math.max(1, offered.length)}">{#each offered as symbol}<span class="icon">{@render picture(b, symbol)}</span>{/each}</span>{:else if a.part && !items.length}{#each shownOf(a.people).shown as id}<span class="icon guest">{@render avatar(b, id, false)}</span>{/each}{:else}{#each items as item}<span class="icon">{#if item.symbol}{@render picture(b, item.symbol)}{:else}<span class="missing">{item.name}</span>{/if}</span>{/each}{/if}</span>{#if (a.showPeople || (a.part && items.length)) && a.people.length}{@render faces(b, a.people)}{/if}</div>
+  <div class={["card", past(b, a) ? "past" : "", current(b, a) ? "current" : "", undecided(a) ? "open" : "", placed.lanes > 1 ? "parallel" : "", view.lit === a.id ? "saying" : ""].filter(Boolean).join(" ")}
+       style={boxOf(placed)} data-id={a.id}><span class="icons">{#if undecided(a)}<span class="ask" aria-hidden="true">?</span><span class="offers" style="--count:{Math.max(1, offered.length)}">{#each offered as symbol}<span class="icon">{@render picture(b, symbol)}</span>{/each}</span>{:else}{#each itemsOf(b, a) as item}<span class="icon">{#if item.symbol}{@render picture(b, item.symbol)}{:else}<span class="missing">{item.name}</span>{/if}</span>{/each}{/if}</span>{#if a.showPeople && a.people.length}{@render faces(b, a.people)}{/if}</div>
 {/snippet}
 
 {#if built}
@@ -125,7 +148,7 @@
         {@const headLit = own.some(item => allDay(item) && b.birthday(item) && item.id === view.lit)}
         <section class="day day-{index + 1} {today ? "today" : index < b.todayIndex ? "gone" : "ahead"}{liftedDays.has(date) ? " lifted" : ""}{headLit ? " head-lit" : ""}{today && view.lit === WEATHER ? " weather-lit" : ""}" data-date={date} style={today ? `--now:${reached(b.now)}` : undefined}>
           <header><span class="name"><b>{weekdays[index]}</b><time>{dayLabel(date)}</time>{#if today}<small>{b.now}</small>{/if}</span>{#if today && b.weather}<span class="weather{view.lit === WEATHER ? " saying" : ""}" data-sky={b.weather.sky}>{@html skies[b.weather.sky]}<span class="degrees">{degrees(b.weather.temperature)}</span></span>{/if}<span class="marks">{#each own.filter(item => allDay(item) && b.birthday(item)) as appointment}{@const first = drawnSymbols(appointment, b.cards)[0]}{#if first || appointment.people.length}<span class="pill{view.lit === appointment.id ? " saying" : ""}">{#if first}<span class="badge">{@render picture(b, first)}</span>{/if}{#if appointment.people.length}{@render faces(b, appointment.people, date)}{/if}</span>{/if}{/each}</span></header>
-          <div class="calendar"><div class="track">{#each place(own.filter(appointment => !allDay(appointment))) as placed (placed.appointment.id)}{@render card(b, placed)}{/each}</div></div>
+          <div class="calendar"><div class="track">{#each place(own.filter(appointment => !banded(appointment))) as placed (placed.appointment.id)}{@render card(b, placed)}{/each}</div></div>
         </section>
       {/each}
       {#if b.runs.length}
@@ -137,12 +160,15 @@
             {@const over = run.days[run.days.length - 1] < b.dates[b.todayIndex]}
             {@const todayColumn = column(b, b.todayIndex)}
             {@const cut = todayColumn > first && todayColumn <= last ? todayColumn - first + 1 : 0}
-            <div class="span{run === litRun ? " saying" : ""}{run.before ? " span--from" : ""}{run.after ? " span--into" : ""}{over ? " gone" : ""}" style="grid-column:{first} / span {last - first + 1}; grid-row:{run.lane + 1}">
-              <span class="span__what">
+            {@const pieces = run.arrives || run.leaves ? piecesOf(run) : []}
+            <div class="span{run === litRun ? " saying" : ""}{run.before ? " span--from" : ""}{run.after ? " span--into" : ""}{over ? " gone" : ""}{pieces.length ? " span--timed" : ""}" style="grid-column:{first} / span {last - first + 1}; grid-row:{run.lane + 1}">
+              {#each pieces as piece}<i class="span__fill{rounded(piece)}" style={placed(piece)}></i>{/each}
+              {#if cut}{#each pieces.filter(piece => piece.from < cut) as piece}<i class="span__gone{rounded(piece)}" style={placed(piece, cut)}></i>{/each}{/if}
+              <span class="span__what" style={pieces.length ? `${placed(mainOf(pieces))};grid-row:1` : undefined}>
                 {#if symbol}<span class="badge">{@render picture(b, symbol)}</span>{/if}
                 {#if run.appointment.people.length}{@render faces(b, run.appointment.people, run.days[0])}{/if}
               </span>
-              {#if cut}<i class="span__gone" style="grid-column:1 / {cut}"></i>{/if}
+              {#if cut && !pieces.length}<i class="span__gone" style="grid-column:1 / {cut}"></i>{/if}
             </div>
           {/each}
         </div>

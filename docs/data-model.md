@@ -103,11 +103,11 @@ A visit across a weekend is the same mechanism as a weekly Kita, only shorter.
 **A stretch can start and end at a time.** Oma arrives on Sunday at six and
 leaves on the Sunday after at ten. The stretch is still a daily batch of
 all-day days, and the two times are the batch's, `arrives` and `leaves`. When
-it is read, its first day becomes a card from six until the board's evening and
-its last day a card from the board's morning until ten, each marked with
-`part`. The days between are the bar they always were. The edge is filled in
-rather than left open, so a reader that has never heard of `part` still draws two
-ordinary cards. Changing either time rewrites the edge days that were edited on
+it is read, its first day runs from six until the board's evening and its last
+day from the board's morning until ten, each marked with `part`. With that mark
+both stay days of the bar (`banded`), which on those two days covers only the
+part of the day the stretch is there for. The edge is filled in rather than left
+open, so a reader that has never heard of `part` still draws two ordinary cards. Changing either time rewrites the edge days that were edited on
 their own. *Diesen und alle folgenden Tage* splits the stretch, and each half
 keeps the time that is still true of it. See
 [ADR 007](decisions/007-a-stretch-that-starts-and-ends-at-a-time.md).

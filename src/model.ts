@@ -99,6 +99,11 @@ export type Appointment = {
   updatedAt: number;
 };
 export const allDay = (appointment: Appointment) => !appointment.start;
+/* What belongs in the band across the top of the week rather than in a day's
+   column: every all-day appointment, and the first and last day of a stretch
+   with times. Those carry a time and are still days of the stretch — Malte is
+   coming on Sunday evening, and the band says so from Sunday on (ADR 007). */
+export const banded = (appointment: Appointment) => allDay(appointment) || !!appointment.part;
 /** The moments the board says something about a timed appointment. */
 export type Moment = "now" | "ending" | "soon" | "after";
 export type Said = Partial<Record<Moment, string>>;
@@ -272,7 +277,10 @@ export function lanesOf(appointments: Appointment[]): Laid[] {
  * what it is. */
 export type Run = { appointment: Appointment; days: string[]; lane: number; lanes: number;
   /** Whether the stretch carries on outside the days being looked at. */
-  before: boolean; after: boolean };
+  before: boolean; after: boolean;
+  /** The time it begins on its first day and ends on its last, where those are
+      days of this run and the stretch has a time there (ADR 007). */
+  arrives?: string; leaves?: string };
 
 const sameThing = (appointment: Appointment) => [
   appointment.series ?? appointment.id, appointment.title ?? "",
@@ -284,7 +292,7 @@ export function runsOf(appointments: Appointment[], dates: string[], series: Map
   const open: Map<string, Run> = new Map();
   const runs: Run[] = [];
   dates.forEach((date, index) => {
-    const here = new Map(appointments.filter(item => item.date === date && allDay(item))
+    const here = new Map(appointments.filter(item => item.date === date && banded(item))
       .map(item => [sameThing(item), item]));
     for (const key of open.keys()) if (!here.has(key)) open.delete(key);
     for (const [key, appointment] of here) {
@@ -309,15 +317,21 @@ export function runsOf(appointments: Appointment[], dates: string[], series: Map
      previous week. A day deleted from the rule is not drawn either, and the
      rule's own `skipped` says so. A day edited out there would break the run
      anyway (see `sameThing`), so the rule is the whole answer. */
-  /* And whether that neighbour is part of the bar at all: the first evening of a
-     stretch with times is a card in the column, not a day of the bar. */
-  const draws = (rule: Series, date: string) => expand(rule, date, date).some(allDay);
+  const draws = (rule: Series, date: string) => expand(rule, date, date).some(banded);
   const next = (date: string, by: number) => iso(addDays(new Date(`${date}T00:00`), by));
   for (const run of runs) {
     const rule = run.appointment.series ? series.get(run.appointment.series) : undefined;
     const first = run.days[0], last = run.days[run.days.length - 1];
     run.before = !!rule && first === dates[0] && draws(rule, next(first, -1));
     run.after = !!rule && last === dates[dates.length - 1] && draws(rule, next(last, 1));
+  }
+  /* The times are read off the days, not off the rule: an edge day is the one
+     record that knows it is an edge, edited or not. */
+  for (const run of runs) {
+    const on = (date: string) => appointments.find(item => item.date === date && banded(item) && sameThing(item) === sameThing(run.appointment));
+    const first = on(run.days[0]!), last = on(run.days[run.days.length - 1]!);
+    if (first?.part === "first") run.arrives = first.start;
+    if (last?.part === "last") run.leaves = last.end;
   }
 
   /* Lanes, packed the way parallel appointments are packed inside a day: first row

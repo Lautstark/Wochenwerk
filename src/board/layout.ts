@@ -1,7 +1,7 @@
 /* What the board draws, worked out from one moment against one week — and
    nothing about how it is drawn. Board.svelte is the drawing; this is the
    arithmetic behind it, kept apart so that it stays a function of `at`. */
-import { addDays, allDay, birthdayName, board, iso, minute, mondayOf, reading, drawnSymbols, runsOf, snapped, undecided,
+import { addDays, allDay, banded, birthdayName, board, iso, minute, mondayOf, reading, drawnSymbols, runsOf, snapped, undecided,
   daypartTimes, type Appointment, type Card, type Person, type Run, type SymbolRef } from "../model.js";
 import { allCards, allPeople, allSeries, week } from "../db.js";
 import { owed, pictures } from "../symbols.js";
@@ -17,7 +17,7 @@ const first = () => opens, span = () => closes - opens;
    later stretches it to the full hour, so an appointment can never fall outside the
    column. It is never made smaller, so the scale stays stable in a normal week. */
 function scale(appointments: Appointment[]) {
-  const times = appointments.filter(appointment => !allDay(appointment)).flatMap(appointment => [snapped(appointment.start!), snapped(appointment.end!)]);
+  const times = appointments.filter(appointment => !banded(appointment)).flatMap(appointment => [snapped(appointment.start!), snapped(appointment.end!)]);
   const from = snapped(board.from), to = snapped(board.to);
   const earliest = Math.min(from, ...times), latest = Math.max(to, ...times);
   opens = earliest < from ? Math.floor(earliest / 60) * 60 : from;

@@ -133,16 +133,15 @@ Everything that is otherwise hard falls out of this. A Kita day that falls away 
 Tag* row stands between *Tag* and *Uhrzeit*. Once it is later than *Tag*, *Von*
 is the time on the first day and *Bis* the time on the last, and the length
 beside them is days and hours: *6 Tage 16 Std* from one Sunday evening to the
-next Sunday morning. On the board the days between are the bar. The first day
-is a card from the arrival time down to the end of the day, and the last day a
-card from the top of the day down to the leaving time. That is what a
-two-year-old sees: on the first evening Oma is coming after supper, and she is
-still here when they go to bed. On the last morning she is here after getting up,
-and the card greys at ten like any other that is over. Neither card is rounded
-on the edge where the stretch goes on, which is how the bar shows that it goes
-on past the week. A guest with no picture is drawn as their face, large, where a
-picture would be. The bar starts on the day after the arrival rather than on it,
-because a bar over Sunday morning would say Oma is here at breakfast.
+next Sunday morning. It stays one bar in the band, from its first day to its
+last. On the board the bar begins on the first day where the arrival time
+stands in the column's day and ends on the last day where the leaving time
+stands. Six in the evening is most of the way across a Sunday, and ten in the
+morning is a little way into the next one. That is what a two-year-old sees: Malte
+is in the bar from Sunday on, and the bar starts late that day. An earlier draft
+drew those two days as cards in the column, which was exact about the hours and
+left the visit out of the band on the two days it began and ended. The calendar's
+band writes the times beside the name: *ab 18:00*, *bis 10:00*.
 
 Either time may stay empty, and that end of the stretch is then a whole day.
 A visit that has been here all week and leaves on Sunday at ten has no time on
