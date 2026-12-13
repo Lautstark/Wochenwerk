@@ -144,6 +144,11 @@ on past the week. A guest with no picture is drawn as their face, large, where a
 picture would be. The bar starts on the day after the arrival rather than on it,
 because a bar over Sunday morning would say Oma is here at breakfast.
 
+Either time may stay empty, and that end of the stretch is then a whole day.
+A visit that has been here all week and leaves on Sunday at ten has no time on
+its first day, and the sheet says so under the times. An empty field would
+otherwise look like something forgotten.
+
 Opened from any of its days, a stretch shows itself: *Tag* is the day it starts
 and *Bis* or *Letzter Tag* the day it stops. Changing either one changes where
 the stretch starts or stops, and never splits it. A later first day is a shorter

@@ -34,8 +34,8 @@
     return [days ? `${days} ${days === 1 ? "Tag" : "Tage"}` : "", rest].filter(Boolean).join(" ");
   }
   let lasts = $derived(s.whole ? "" : s.spans
-    ? across(daysBetween(s.date, s.spanTo) * DAY + minute(s.to) - minute(s.from))
-    : lasting(minute(s.to) - minute(s.from)));
+    ? (s.from && s.to ? across(daysBetween(s.date, s.spanTo) * DAY + minute(s.to) - minute(s.from)) : "")
+    : s.from && s.to ? lasting(minute(s.to) - minute(s.from)) : "");
 
   /* The two edges are a shortcut, not a third thing to store: pressed means the
      time already *is* the edge of the board's day. Pressing again puts back what
@@ -50,7 +50,7 @@
   }
   function toggleClose() {
     if (!atClose) { priorTo = s.to; s.to = board.to; }
-    else s.to = priorTo === board.to ? clock(Math.max(minute(s.from) + 30, minute(board.to) - 60)) : priorTo;
+    else s.to = priorTo === board.to ? clock(Math.max(minute(s.from || board.from) + 30, minute(board.to) - 60)) : priorTo;
   }
   $effect(() => { if (s.spanTo < s.date) s.spanTo = s.date; });
 
@@ -105,6 +105,10 @@
          row down, and the sheet shows one field of that name at a time. -->
     {#if spanShown}<label class="line"><span class="line__what">Letzter Tag</span><span class="line__value"><input class="field" type="date" min={s.date} bind:value={s.spanTo} /></span></label>{/if}
     <div class="line line--time"><span class="line__what">Uhrzeit<span class="line__aside">{lasts}</span></span><span class="line__times"><span class="line__value"><input class="field" type="time" aria-label="Von" step={board.snap * 60} bind:value={s.from} /><span class="muted">–</span><input class="field" type="time" aria-label="Bis" step={board.snap * 60} bind:value={s.to} /></span><span class="line__shortcuts">{@render shortcut(atOpen, "Aufstehen", board.from, toggleOpen)}{@render shortcut(atClose, "Schlafengehen", board.to, toggleClose)}</span></span></div>
+    <!-- Across days either time may stay empty: a visit that has been here all
+         along and leaves at ten has no time on its first day. Said here, because
+         an empty time field otherwise reads as something forgotten. -->
+    {#if s.spans}<p class="line line--note small muted">Ohne Uhrzeit gilt der erste oder letzte Tag ganz.</p>{/if}
   {/if}
   {#if !s.stretch}
     <div class="line"><span class="line__what" id="repeatLabel">Wiederholen</span><span class="line__value"><Dropdown field start labelledBy="repeatLabel" label={repeatSays} build={offerRepeats} /></span></div>

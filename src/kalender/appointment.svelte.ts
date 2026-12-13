@@ -100,8 +100,12 @@ export class Editing {
        The day that was opened is still `anchor`, and is still the record that is
        written; its own times follow from the stretch's (ADR 007). */
     this.date = this.stretch ? batch!.from : draft.date;
-    this.from = (this.stretch ? batch!.arrives : draft.start) ?? "09:00";
-    this.to = (this.stretch ? batch!.leaves : draft.end) ?? "09:30";
+    /* A stretch with times may have only one of them — Oma and Opa leaving at
+       ten on a visit that began all day — and the other stays empty rather than
+       being filled with a time nobody chose. */
+    const timedStretch = this.stretch && !!(batch!.arrives || batch!.leaves);
+    this.from = (this.stretch ? batch!.arrives : draft.start) ?? (timedStretch ? "" : "09:00");
+    this.to = (this.stretch ? batch!.leaves : draft.end) ?? (timedStretch ? "" : "09:30");
     /* Wo die Strecke aufhört, nicht wo dieser eine Tag ist: bei einem Batch ist
        das die Ausdehnung, die es schon gibt, und bei einem einzelnen Tag ist der
        Tag selbst der Vorschlag. */

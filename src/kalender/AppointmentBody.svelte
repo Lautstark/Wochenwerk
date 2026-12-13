@@ -78,7 +78,8 @@
       if (whole) { draft.start = undefined; draft.end = undefined; draft.part = undefined; }
       /* Across days the two times are the stretch's, and this one day has the
          edge its place in it gives it — or none, in the middle (ADR 007). */
-      else if (spans) Object.assign(draft, edgesOn(draft.date, date, spanTo, from || "09:00", to || "09:30"));
+      /* Across days an empty Von or Bis is a whole first or last day, not a time. */
+      else if (spans) Object.assign(draft, edgesOn(draft.date, date, spanTo, from || undefined, to || undefined));
       else { draft.start = from || "09:00"; draft.end = to || "09:30"; draft.part = undefined; }
       /* Absent rather than false where it was not ticked: a flag nobody set is one
          the record does not carry, and every other optional field here is written
@@ -159,7 +160,7 @@
       allDay: s.dayLong,
       away: s.dayLong && s.notHome,
       /* And it ends at a time on its last morning, which the day sentence says. */
-      leaves: s.spans && !s.whole ? s.spanTo : undefined,
+      leaves: s.spans && !s.whole && s.to ? s.spanTo : undefined,
       date: draft.date,
       ...(born.length ? { birthday: { names: born.map(person => person.name), age: ages.size === 1 ? [...ages][0] : undefined } } : {}),
       ...(s.dayLong && on.length && !born.length && !draft.symbols.length ? { visiting: on.map(person => person.name) } : {}),
@@ -224,7 +225,7 @@
        day takes its edge from where it stands (ADR 007). Written across the
        batch, this day's edge would land on every day of it. */
     if (s.spans) { delete shape.start; delete shape.end; delete shape.part; }
-    const times: Times = s.whole ? {} : { arrives: s.from, leaves: s.to };
+    const times: Times = s.whole ? {} : { arrives: s.from || undefined, leaves: s.to || undefined };
     const batch = s.batch;
 
     if (batch && s.stretch) {

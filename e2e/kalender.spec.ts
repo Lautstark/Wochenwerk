@@ -399,6 +399,31 @@ test("a visit from one Sunday evening to the next Sunday morning is one stretch 
   await expect(week(page).locator("[title='Besuch · bis 10:00']")).toHaveCount(0);
 });
 
+test("a stretch can end at a time and begin all day, with Von left empty", async ({ page }) => {
+  /* Oma has been here since Monday and leaves on Sunday at ten: no time on the
+     first day, and the first day stays a day of the bar. */
+  await openCalendar(page);
+  const sheet = await newAppointment(page);
+  await titleOf(sheet).fill("Besuch");
+  await sheet.getByLabel("Tag", { exact: true }).fill(WEEK[0]);
+  await sheet.getByLabel("Ganztägig").uncheck();
+  await sheet.getByLabel("Letzter Tag").fill(WEEK[6]);
+  await sheet.getByLabel("Von", { exact: true }).fill("");
+  await sheet.getByLabel(/^Bis/).filter({ visible: true }).fill("10:00");
+  await expect(sheet.getByText("Ohne Uhrzeit gilt der erste oder letzte Tag ganz.")).toBeVisible();
+  await pickSymbol(sheet, "Besuch");
+  await sheet.getByRole("button", { name: "Fertig" }).click();
+  await expect(sheet).toBeHidden();
+  /* One bar from Monday to Saturday, and Sunday's morning until ten. */
+  await expect(inWeek(page, "Besuch")).toHaveCount(2);
+  await expect(week(page).locator("[title='Besuch · bis 10:00']")).toHaveCount(1);
+
+  await week(page).locator("[title='Besuch · bis 10:00']").click();
+  const again = page.getByRole("dialog", { name: "Besuch" });
+  await expect(again.getByLabel("Von", { exact: true })).toHaveValue("");
+  await expect(again.getByLabel(/^Bis/).filter({ visible: true })).toHaveValue("10:00");
+});
+
 test("an empty day of the ganztags row is a button, and the keyboard reaches it", async ({ page }) => {
   await openCalendar(page);
   const thursday = week(page).getByRole("button", { name: "Ganztägig am 3.9. anlegen" });
