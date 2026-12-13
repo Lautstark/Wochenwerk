@@ -485,5 +485,5 @@ export type Settings = {
   /** Where the weather is asked for, rounded to a tenth of a degree. Its presence
       is the switch: absent, the board shows no weather and nothing is asked of
       anybody. See `forecast.ts`. */
-  weather?: { lat: number; lon: number };
+  weather?: { lat: number; lon: number; name?: string };
 };

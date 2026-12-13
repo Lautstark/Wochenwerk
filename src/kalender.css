@@ -550,3 +550,8 @@ dialog.sheet:has(.lines) > .foot { border-top: 0; padding-top: 0; }
   border: 1px solid transparent; border-radius: 8px; padding: 6px 8px; margin: -6px 0; cursor: text; }
 .say__line:hover { background: var(--surface-2); }
 .say__line:focus { background: var(--surface); border-color: var(--accent); outline: none; }
+
+/* The weather's place search: the field and its button on one line, the way a
+   search reads, rather than stacked as a form of two fields would be. */
+.place-search { display: flex; gap: .5rem; align-items: center; }
+.place-search .field { flex: 1; min-width: 0; }

@@ -111,7 +111,8 @@ Today that is `azure` (the Speech key and region, passed to Microsoft from the t
 and nowhere else), `voice` (one stimmquelle voice for the whole calendar), and
 `metacomRendering` (which of METACOM's parallel folders the search offers first),
 and `weather` (the place the weather is asked for, as a latitude and a longitude
-rounded to one decimal — its presence is the switch, and switching it off removes
+rounded to one decimal, and the name it was picked under in the place search, for
+the settings to say — its presence is the switch, and switching it off removes
 it). All of them are absent until somebody answers them.
 
 **Every preference, and only here.** `conventions.md` §1.2 and §1.3: not

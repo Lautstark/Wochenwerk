@@ -605,21 +605,41 @@ test("the chosen voice is remembered across a reload", async ({ page }) => {
   await expect(again.getByRole("radio", { name: /Testa/ })).toBeChecked();
 });
 
-test("the weather is off until it is switched on with a place, and the place is kept coarse", async ({ page }) => {
+test("the weather is off until a place is searched for and picked, and the place is kept coarse", async ({ page }) => {
   await openCalendar(page);
+  /* Open-Meteo's place search, answered here with invented places. Registered
+     after openCalendar's refusal of the network, so it is asked first. */
+  const asked: string[] = [];
+  await page.route("https://geocoding-api.open-meteo.com/v1/search?*", route => {
+    asked.push(new URL(route.request().url()).searchParams.get("name") ?? "");
+    return route.fulfill({ json: { results: [
+      { name: "Musterstadt", latitude: 50.1234, longitude: 8.6789, admin1: "Hessen", country: "Deutschland" },
+      { name: "Musterstadt", latitude: 47.31, longitude: 8.12, admin1: "Aargau", country: "Schweiz" },
+    ] } });
+  });
   let sheet = await openSettings(page);
   await expect(headingOf(sheet, "Wetter")).toContainText("aus");
   const weather = await panel(sheet, "Wetter");
   await weather.getByRole("checkbox", { name: /Wetter auf dem Board/ }).check();
-  await weather.getByRole("textbox", { name: "Breite" }).fill("51,234");
-  await weather.getByRole("textbox", { name: "Länge" }).fill("10,449");
-  await weather.getByRole("button", { name: "Ort speichern" }).click();
+  /* Nothing leaves while typing: only the press asks. */
+  await weather.getByRole("searchbox", { name: "Ort" }).fill("Musterstadt");
+  expect(asked).toEqual([]);
+  await weather.getByRole("button", { name: "Suchen" }).click();
+  await expect(weather.getByText("Aargau, Schweiz")).toBeVisible();
+  expect(asked).toEqual(["Musterstadt"]);
+  await weather.getByText("Hessen, Deutschland").locator("xpath=ancestor::*[.//button][1]").getByRole("button", { name: "Wählen" }).click();
+  await expect(headingOf(sheet, "Wetter")).toContainText("an · Musterstadt");
   /* One decimal and no more: about ten kilometres, a town and not a street. */
-  await expect(headingOf(sheet, "Wetter")).toContainText("an · 51,2, 10,4");
+  const stored = await page.evaluate(async () => {
+    const db = await new Promise<IDBDatabase>((ok, no) => { const r = indexedDB.open("wochenwerk"); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+    const read = db.transaction("settings").objectStore("settings").get("household");
+    return new Promise<unknown>(ok => { read.onsuccess = () => { ok((read.result as { weather?: unknown }).weather); db.close(); }; });
+  });
+  expect(stored).toEqual({ lat: 50.1, lon: 8.7, name: "Musterstadt" });
 
   await page.reload();
   sheet = await openSettings(page);
-  await expect(headingOf(sheet, "Wetter")).toContainText("an · 51,2, 10,4");
+  await expect(headingOf(sheet, "Wetter")).toContainText("an · Musterstadt");
   const again = await panel(sheet, "Wetter");
   await again.getByRole("checkbox", { name: /Wetter auf dem Board/ }).uncheck();
   await expect(headingOf(sheet, "Wetter")).toContainText("aus");
