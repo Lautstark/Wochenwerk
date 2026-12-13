@@ -101,10 +101,10 @@ describe("the day sentence", () => {
     expect(said(week, at("09:00"), house())[0]).toBe("Es ist Dienstagmorgen. Heute fahren wir ins Saarland.");
   });
 
-  it("carries a visit — a person with no symbol on them", () => {
-    const week = [appointment(undefined, undefined, { symbols: [], people: ["o"] })];
+  it("says a visit like any other day: by its own sentence, not by who is on it", () => {
+    const week = [appointment(undefined, undefined, { title: "Oma zu Besuch", people: ["o"] })];
     const lines = said(week, at("09:00"), house([], [person("o", "Oma")]));
-    expect(lines[0]).toBe("Es ist Dienstagmorgen, und Oma kommt.");
+    expect(lines[0]).toBe("Es ist Dienstagmorgen. Heute ist Oma zu Besuch.");
   });
 });
 
@@ -918,8 +918,9 @@ describe("a stretch that starts and ends at a time", () => {
      stretch has, as `expand` gives them (ADR 007). */
   const WEDNESDAY = "2026-09-02";
   const oma = person("o", "Oma");
-  const evening = appointment("18:00", "20:30", { id: "v@1", date: TUESDAY, symbols: [], people: ["o"], part: "first", series: "v" });
-  const morning = appointment("07:00", "10:00", { id: "v@2", date: WEDNESDAY, symbols: [], people: ["o"], part: "last", series: "v" });
+  const visit = { title: "Oma zu Besuch", speech: "Heute ist Oma da.", people: ["o"], series: "v" };
+  const evening = appointment("18:00", "20:30", { id: "v@1", date: TUESDAY, part: "first", ...visit });
+  const morning = appointment("07:00", "10:00", { id: "v@2", date: WEDNESDAY, part: "last", ...visit });
   const supper = appointment("18:00", "18:45", { title: "Abendbrot", date: TUESDAY });
   const pressed = (moment: Date, week: Appointment[] = [evening, morning]) => said(week, moment, house([], [oma]));
 
@@ -927,8 +928,8 @@ describe("a stretch that starts and ends at a time", () => {
     /* Before six she is not here, and the day sentence says nothing about her. */
     expect(pressed(at("09:00"))[0]).toBe("Es ist Dienstagmorgen.");
     expect(pressed(at("17:40"))[0]).toBe("Es ist Dienstagnachmittag.");
-    expect(pressed(at("18:00"))[0]).toBe("Es ist Dienstagabend, und Oma kommt.");
-    expect(pressed(at("19:00"))[0]).toBe("Es ist Dienstagabend, und Oma kommt.");
+    expect(pressed(at("18:00"))[0]).toBe("Es ist Dienstagabend. Heute ist Oma da.");
+    expect(pressed(at("19:00"))[0]).toBe("Es ist Dienstagabend. Heute ist Oma da.");
   });
 
   it("is coming like anything that starts, and never runs out at bedtime", () => {
@@ -943,7 +944,9 @@ describe("a stretch that starts and ends at a time", () => {
     expect(said([named, morning], at("20:20"), home).join(" ")).not.toContain("fertig");
     /* Nameless, it is not said as coming — nothing nameless is — and the day is
        not over either. */
-    expect(pressed(at("17:50"))).toEqual(["Es ist Dienstagnachmittag.", "Gerade ist nichts geplant."]);
+    const nameless = { ...evening, title: undefined };
+    expect(pressed(at("17:50"), [nameless, morning])).toEqual(["Es ist Dienstagnachmittag.", "Gerade ist nichts geplant."]);
+    expect(pressed(at("17:50"))[1]).toBe("Gleich kommt Oma zu Besuch.");
   });
 
   it("is said beside what starts with it, never as the bracket around it", () => {
@@ -976,11 +979,11 @@ describe("a stretch that starts and ends at a time", () => {
 
   it("is not the bracket around supper", () => {
     /* No *Danach kommt wieder …*: the evening is not an appointment that resumes. */
-    expect(pressed(at("18:15"), [evening, morning, supper])).toEqual(["Es ist Dienstagabend, und Oma kommt.", "Jetzt ist Abendbrot."]);
+    expect(pressed(at("18:15"), [evening, morning, supper])).toEqual(["Es ist Dienstagabend. Heute ist Oma da.", "Jetzt ist Abendbrot."]);
   });
 
   it("says on the last morning that the guest leaves today, and nothing once she has", () => {
-    expect(pressed(at("08:00", WEDNESDAY))[0]).toBe("Es ist Mittwochmorgen, und Oma fährt heute wieder.");
+    expect(pressed(at("08:00", WEDNESDAY))[0]).toBe("Es ist Mittwochmorgen. Heute ist Oma da.");
     expect(pressed(at("10:30", WEDNESDAY))[0]).toBe("Es ist Mittwochmorgen.");
   });
 
@@ -1002,35 +1005,22 @@ describe("a stretch that starts and ends at a time", () => {
     expect(away(at("11:00", WEDNESDAY))).toContain("Bald fahren wir weg.");
   });
 
-  it("lists the leaving sentence under the last day's own name", () => {
-    const lines = couldSay("", { allDay: true, visiting: ["Oma"], date: "2026-09-06", leaves: "2026-09-12" });
-    expect(lines.map(line => line.text)).toContain("Es ist Samstagmorgen, und Oma fährt heute wieder.");
-    expect(lines.map(line => line.text)).toContain("Es ist Sonntagabend, und Oma kommt.");
-  });
 });
 
 describe("the day's facts, every one of them, each said once", () => {
-  const oma = person("o", "Oma"), malte = person("m", "Malte"), emma = { ...person("e", "Emma"), boardFor: true };
-  const home = house([], [oma, malte, emma]);
-  const day = (extra: Partial<Appointment>) => appointment(undefined, undefined, { id: Math.random().toString(), symbols: [], ...extra });
+  const oma = person("o", "Oma"), emma = { ...person("e", "Emma"), boardFor: true };
+  const home = house([], [oma, emma]);
+  const day = (extra: Partial<Appointment>) => appointment(undefined, undefined, { id: Math.random().toString(), ...extra });
   const first = (week: Appointment[], time = "09:00") => said(week, at(time), home)[0];
 
-  it("says a visit by its guests, and not its title besides", () => {
-    expect(first([day({ people: ["o"], title: "Oma zu Besuch" })])).toBe("Es ist Dienstagmorgen, und Oma kommt.");
-  });
-  it("says a visit's own sentence instead of its guests, where one was written", () => {
-    expect(first([day({ people: ["o"], speech: "Heute schläft Oma bei uns." })])).toBe("Es ist Dienstagmorgen. Heute schläft Oma bei uns.");
-  });
-  it("says every guest of the day, coming and leaving", () => {
-    expect(first([day({ people: ["o"] }), day({ people: ["m"] })])).toBe("Es ist Dienstagmorgen, und Oma und Malte kommen.");
-    const leaving = day({ people: ["o"], part: "last", start: "07:00", end: "10:00" });
-    const coming = day({ people: ["m"], part: "first", start: "08:00", end: "20:30" });
-    expect(first([leaving, coming])).toBe("Es ist Dienstagmorgen, und Malte kommt, und Oma fährt heute wieder.");
-  });
-  it("says every named fact of the day", () => {
+  it("says every named fact of the day, visits included", () => {
     expect(first([day({ title: "Ferientag" }), day({ title: "Laternenfest" })])).toBe("Es ist Dienstagmorgen. Heute ist Ferientag. Heute ist Laternenfest.");
+    expect(first([day({ people: ["o"], speech: "Oma fährt heute wieder." }), day({ people: ["e"], speech: "Heute kommt Malte." })]))
+      .toBe("Es ist Dienstagmorgen. Oma fährt heute wieder. Heute kommt Malte.");
   });
-  it("never makes a guest of a child the board is for", () => {
+  it("decides nothing by who is on it", () => {
     expect(first([day({ people: ["e"], title: "Ferienlager" })])).toBe("Es ist Dienstagmorgen. Heute ist Ferienlager.");
+    expect(first([day({ people: ["o"], title: "Oma zu Besuch" })])).toBe("Es ist Dienstagmorgen. Heute ist Oma zu Besuch.");
   });
 });
+

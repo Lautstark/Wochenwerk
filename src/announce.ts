@@ -39,13 +39,6 @@ const FRAMES = {
   turns: "wird",
   turnsPlural: "werden",
   yearsOld: "Jahre alt.",
-  visits: "kommt",
-  visit: "kommen",
-  /* The last morning of a visit that ends at a time (ADR 007). *Heute* is the
-     word the day sentence otherwise leaves out, and here it carries the news:
-     the guest is still here, and not for the rest of today. */
-  leaves: "fährt heute wieder",
-  leave: "fahren heute wieder",
   and2: "und",
   comma: ",",
   /* Between two sentences of one utterance. A recorded pause, like the comma. */
@@ -496,10 +489,13 @@ export function weatherSentences(): string[] {
   return [...said];
 }
 
-/* Es ist Dienstagmorgen — plus at most one clause, because an all-day
-   appointment is the one thing the day carries that the other two sentences will
-   never reach. A birthday and a visit are the shapes product.md names; anything
-   else all-day is said by its own spoken word or not at all. */
+/* Es ist Dienstagmorgen — and then what the day carries: a birthday, and every
+   all-day fact in its own sentence. Every appointment but a birthday has a
+   picture, and is said by its own sentence (`dayFact`); nothing here looks at
+   who is on it or what it is called. A visit used to be a shape of its own —
+   people and no picture, said as *…, und Oma kommt* — and it is not any more:
+   it was the one appointment the household could not word, and the one that
+   decided by who was on it what the board would say. */
 function dayLine(week: Appointment[], at: Date, now: string, household: Household): Utterance {
   const facts = factsOn(week, iso(at), now);
   const dayWord = `${WEEKDAYS[(at.getDay() + 6) % 7]}${DAYPARTS[daypartOf(now)]}`;
@@ -509,24 +505,19 @@ function dayLine(week: Appointment[], at: Date, now: string, household: Househol
      most. The shape is what is learned here, so the day and the daypart come
      first on every press, and the birthday is the sentence after them. */
   const born = birthdayClause(facts, household);
-  const guests = visitClause(facts, household);
   const named = namedFacts(facts, household);
-  /* A guest rides along on the day sentence — *und Oma kommt* adds a person to
-     it, and the sentence still has the one subject it started with. A named fact
-     does not: it arrives as a whole sentence of the household's own, with a
-     subject of its own — see `dayFact` — so "Es ist Donnerstagmorgen, und heute
-     ist Ferientag" hangs two sentences off one *und*. It becomes its own short
-     sentence instead. The two then stand in the same shape, *Es ist …* and *Heute
-     ist …*, and a parallel is easier for a two-year-old than an ellipsis. */
-  const parts = [fixed(FRAMES.day), fixed(dayWord), ...(guests.length ? [fixed(FRAMES.and), ...guests] : [])];
+  /* A named fact arrives as a whole sentence of the household's own, with a
+     subject of its own — see `dayFact` — so it is its own short sentence after
+     the day: *Es ist …* and *Heute ist …*, and a parallel is easier for a
+     two-year-old than an ellipsis. */
+  const parts = [fixed(FRAMES.day), fixed(dayWord)];
   if (born.length) parts.push(...stopped(parts), ...born);
   for (const fact of named) parts.push(...stopped(parts), own(fact));
   /* What the sentence is about, so the board can lift it while it is said: the
-     birthday first, since it is what the day is about, then a named fact, then
-     a guest. A plain *Es ist Dienstagmorgen* is about nothing on the board. */
-  const subject = (born.length && facts.find(fact => peopleOn(fact, household).some(person => bornOn(person, fact.date))))
+     birthday first, since it is what the day is about, then a named fact. A
+     plain *Es ist Dienstagmorgen* is about nothing on the board. */
+  const subject = (born.length && facts.find(fact => isBirthday(fact, household)))
     || (named.length && facts.find(fact => dayFact(fact) === named[0]))
-    || (guests.length && facts.find(fact => guestsOn(fact, household).length))
     || undefined;
   return subject ? about(subject, utter(...parts)) : utter(...parts);
 }
@@ -547,35 +538,16 @@ function birthdayClause(facts: Appointment[], household: Household): Part[] {
   return [];
 }
 
-/* A guest is a person with no symbol on them — the same record, which is why this
-   asks what the appointment carries rather than what kind it is. Not a child the
-   board is for: Emma on her own Ferienlager is not coming to visit, and *und
-   Emma kommt* said every morning of it was the board inventing a guest. */
-const guestsOn = (fact: Appointment, household: Household) => {
-  if (fact.symbols.length) return [];
-  const on = peopleOn(fact, household);
-  return on.some(person => bornOn(person, fact.date)) ? [] : on.filter(person => !person.boardFor);
-};
-/* A visit says its guests unless the household wrote the day's sentence for it
-   themselves: then that sentence is what is said, and only that. */
-const visitSaid = (fact: Appointment, household: Household) => !fact.speech?.trim() && guestsOn(fact, household).length > 0;
+/* A birthday: somebody on it born on its day. The one appointment without a
+   picture, said from the person rather than from a sentence. */
+const isBirthday = (fact: Appointment, household: Household) => peopleOn(fact, household).some(person => bornOn(person, fact.date));
 
-/* Every visit of the day, in one clause: two guests on two records are still two
-   people coming, and the second used to be dropped without a word. Those leaving
-   today after those coming, each with their own verb. */
-function visitClause(facts: Appointment[], household: Household): Part[] {
-  const coming: Person[] = [], leaving: Person[] = [];
-  for (const fact of facts) if (visitSaid(fact, household)) (fact.part === "last" ? leaving : coming).push(...guestsOn(fact, household));
-  const clause = (who: Person[], one: string, many: string) => who.length
-    ? listing([...new Set(who.map(person => person.name))], fixed(FRAMES.and2)).concat(fixed(who.length > 1 ? many : one)) : [];
-  const come = clause(coming, FRAMES.visits, FRAMES.visit), go = clause(leaving, FRAMES.leaves, FRAMES.leave);
-  return come.length && go.length ? [...come, fixed(FRAMES.and), ...go] : [...come, ...go];
-}
-/** Every day fact with something of its own to say — a holiday, a trip, a closed
-    Kita — each its own sentence. A visit is said by its guests instead, unless
-    its sentence was written: its title wrapped as well said Oma twice. */
+/** Every day fact with something of its own to say — a holiday, a trip, a visit,
+    a closed Kita — each its own sentence, all of them. Until 2026-12 only the
+    first was said, and the morning one visit ended and the next began, one of
+    them was missing. A birthday is said by `birthdayClause` instead. */
 function namedFacts(facts: Appointment[], household: Household): string[] {
-  const said = facts.filter(fact => !visitSaid(fact, household)).map(dayFact).filter((fact): fact is string => !!fact);
+  const said = facts.filter(fact => !(isBirthday(fact, household) && !fact.symbols.length)).map(dayFact).filter((fact): fact is string => !!fact);
   return [...new Set(said)];
 }
 
@@ -599,8 +571,8 @@ function nowLine(running: Appointment[], now: string, household: Household, addr
 
 /* The last day of a stretch with times, in its last grid step: *Malte zu Besuch
    ist gleich fertig* — the same sentence, the same step, as any appointment
-   ending. Not addressed: the people on a visit are the guests, not who the
-   board speaks to. Nameless, it says nothing, like every nameless appointment;
+   ending. Not addressed: the people on a stretch away from the board's
+   children are not who it speaks to. Nameless, it says nothing, like every nameless appointment;
    the day sentence has said who is leaving. */
 /* The word a stretch with times is said by when it comes and when it goes, where
    the household has not rewritten those sentences: its title. Not its `speech`,
@@ -845,11 +817,6 @@ export type Shape = {
   /** Whose birthday it is, and how old they turn. Said from the person, after
       the day sentence — so it wants `date` like every other day sentence. */
   birthday?: { names: string[]; age?: number };
-  /** All-day, carrying people and no symbol: a guest. Also said from the person. */
-  visiting?: string[];
-  /** The last day, where a stretch ends at a time on it: a guest is said to
-      leave that day, under that day's own name. */
-  leaves?: string;
   /** The day it falls on. A day sentence names its weekday, and there are seven. */
   date?: string;
   /** Across days with a time at an end: the word its coming and going are said
@@ -863,7 +830,7 @@ export type Shape = {
    birthday and a visit are said from the person — the day sentence asks about
    people before it asks about a name — and an open choice is said from the cards
    it offers, which is the whole of what it has to say until one is picked. */
-export const fromPeople = (shape: Shape) => !!(shape.birthday?.names.length || shape.visiting?.length) || shape.offering !== undefined;
+export const fromPeople = (shape: Shape) => !!shape.birthday?.names.length || shape.offering !== undefined;
 
 export function couldSay(word: string, shape: Shape = {}): Possible[] {
   return [...daySay(word, shape), ...stretchSay(shape)];
@@ -912,15 +879,6 @@ function daySay(word: string, shape: Shape): Possible[] {
       when: day.when,
     }));
   }
-  if (shape.visiting?.length) {
-    const many = shape.visiting.length > 1;
-    const visit = (word: string, frame: string, when: string) => ({
-      text: line(fixed(FRAMES.day), fixed(word), fixed(FRAMES.and), ...names(shape.visiting!), fixed(frame)), when });
-    return [...days.map(day => visit(day.word, many ? FRAMES.visit : FRAMES.visits, day.when)),
-      /* The last morning of a stretch that ends at a time, until it ends. */
-      ...dayWords(shape.leaves).map(day => visit(day.word, many ? FRAMES.leave : FRAMES.leaves, `am letzten Tag ${day.when}`))];
-  }
-
   /* A choice that nothing has picked says only that there is something to pick,
      and names the cards rather than itself. Until then it is not an appointment
      the child has: nobody can be told that Nachmittagszeit is now, because

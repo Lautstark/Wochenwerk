@@ -66,24 +66,26 @@ the one word on this board that never has to be said. It stays where the day is
 genuinely the subject: *Heute ist der Geburtstag von Mia*, *Heute ist nichts mehr
 geplant*, and a day fact's own *Heute ist Ferientag*.
 
-**A guest rides along; a named fact does not.** *…, und Oma kommt* adds a person
-to the day sentence and reads as one thing — the sentence keeps the subject it
-started with. A named fact arrives as a whole sentence of the household's own,
-with a subject of its own, so *…, und heute ist Ferientag* would hang two
-sentences off one *und*. It becomes a second short sentence instead. The two then
-stand in the same shape, *Es ist …* and *Heute ist …*, and at this age a parallel
-is easier to follow than an ellipsis.
+**A named fact is its own sentence.** It arrives as a whole sentence of the
+household's own, with a subject of its own, so *…, und heute ist Ferientag* would
+hang two sentences off one *und*. It becomes a second short sentence instead. The
+two then stand in the same shape, *Es ist …* and *Heute ist …*, and at this age a
+parallel is easier to follow than an ellipsis.
 
-**Every fact of the day is said, each once.** All guests of the day go into the
-one clause, those coming first and those leaving after: *…, und Malte kommt, und
-Oma fährt heute wieder*. Every named fact is its own short sentence. Until
-2026-12 only the first of each was said, so on the morning one visit ended and
-the next began, one of them was missing. A visit is said by its guests and not
-by its title as well: *und Oma kommt. Heute ist Oma zu Besuch* named her twice.
-Where the household writes a visit's sentence (Ansage, *Satz über den Tag*),
-that sentence is said instead of the guests, so a visit can say *Heute schläft
-Oma bei uns*. A child the board is for (`boardFor`) is never a guest: Emma on her
-own Ferienlager is not *und Emma kommt*.
+**Every appointment but a birthday has a picture, and is said by its own
+sentence.** A visit used to be a shape of its own: people and no picture, said
+as *…, und Oma kommt* and on its last morning *…, und Oma fährt heute wieder*.
+It was the one appointment whose day sentence the household could not write. The
+board also decided from who was on it what to say, and announced a child of the
+house on her own Ferienlager as *und Emma kommt*. A visit now carries a picture
+like everything else, and the calendar refuses to save one without. It is said
+by its own sentence, *Heute ist Oma da.*, which the household writes. Nothing
+the board says depends on what an appointment is called or who is on it, except a
+birthday, which is said from the person whose day it is.
+
+**Every fact of the day is said, each once.** Every named fact is its own short
+sentence. Until 2026-12 only the first was said, so on the morning one visit
+ended and the next began, one of them was missing.
 
 **A stretch with times is the day, from the first morning to the last minute.**
 A visit from Sunday at six to the Sunday after at ten (ADR 007) is one bar in
@@ -92,23 +94,19 @@ bar and never spoken as appointments that run. The first day's record ends at
 bedtime because the board's day does, not because Oma goes. Announced like a timed appointment it would say *Besuch
 ist gleich fertig* at a quarter past eight, and *gleich kommt Oma* would be a
 promise about a clock time. So the edge days are what the days between them are,
-a fact about the day. The first day says *und Oma kommt* from the time she
-arrives, and nothing about her before. Said all day, it had the board telling the
+a fact about the day. The first day says its sentence from the time it
+arrives, and nothing before. Said all day, it had the board telling the
 afternoon *Heute ist Malte zu Besuch* about a Malte due at six.
 Around those two times it follows the rules every appointment follows:
 *Gleich kommt Besuch* in the quarter of an hour before the arrival, *Danach kommt
 Besuch* behind what is running, and *Besuch ist gleich fertig* in the last quarter
 of an hour before the leaving time — said by the title, because its `speech` is
 the day's sentence and would come out as *Gleich kommt Heute ist Oma da*. Never
-addressed to the guest, and never *gleich fertig* at bedtime on the first day.
+addressed, and never *gleich fertig* at bedtime on the first day.
 The calendar lists these three under Ansage beside the day sentence, and each can
 be rewritten like a timed appointment's, so nothing is said that the household
 cannot see.
-The last day says *und Oma fährt heute wieder* until the time
-she goes, and after that it says nothing about her. *Heute* comes back for that
-one clause, because on that morning it carries the news: she is still here, and
-not for the rest of the day. A stretch with a sentence of its own says it the same
-way: on the first day from the time it begins, on the last day until it ends. A
+The last day says it until the time it ends, and nothing after. A
 stretch away is away from the time it leaves, and the household is home at the end time on its last day, so *bald
 fahren wir weg* is free from that minute on to talk about the next absence.
 
@@ -153,8 +151,6 @@ facts cost one line.
 | --- | --- |
 | always | *Es ist Dienstagmorgen.* — and so *Dienstagmittag*, *Dienstagnachmittag*, *Dienstagabend* |
 | somebody's birthday | *Es ist Dienstagmorgen. Heute ist der Geburtstag von Mia. Mia wird vier Jahre alt.* |
-| a guest | *Es ist Dienstagmorgen, und Oma kommt.* |
-| a guest's last day, where the visit ends at a time, until it ends | *Es ist Sonntagmorgen, und Oma fährt heute wieder.* |
 | a day fact with something of its own to say | *Es ist Dienstagmorgen. Heute fahren wir ins Saarland.* |
 
 **Weather** — one sentence, straight after the day, and only where the household
@@ -660,8 +656,8 @@ repeat, not a queue.
 knows which appointment it is about, or that it is about none — *heute ist nichts
 mehr geplant* is about none — and the board follows that from one sentence to the
 next: the day, then the running card, then the one that is coming. The day sentence
-is about the birthday where there is one, otherwise the day fact it says or the
-guest it names, and about nothing where it says only *Es ist Dienstagmorgen*.
+is about the birthday where there is one, otherwise the first day fact it says,
+and about nothing where it says only *Es ist Dienstagmorgen*.
 *Bald fahren wir weg* is about the stretch away, where this week holds it. The weather sentence is about the weather mark in today's head, which grows while it is said. A card still lit under the following sentence would point at the wrong
 thing, which is worse than pointing at nothing.
 

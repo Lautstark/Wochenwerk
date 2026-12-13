@@ -12,7 +12,7 @@ There is only one kind of them. An appointment's symbol is either fixed or not d
 
 An appointment may have zero or more people assigned. People are not shown by default; the appointment can opt into showing participant avatars, which are photos or initials. Multiple METACOM symbols assigned to one appointment are arranged horizontally in the same card.
 
-**An appointment that lasts all day** appears at the top of the day rather than in the column, as the people it concerns wearing the symbol it carries. Visit and birthday are that shape — a guest is a person with no symbol, a birthday a person with the birthday symbol — and so is a holiday, which is a symbol with nobody on it.
+**An appointment that lasts all day** appears at the top of the day rather than in the column, as the people it concerns wearing the symbol it carries. A visit is that shape — the people it concerns, with a picture like every other appointment — and so is a holiday, which is a symbol with nobody on it. A birthday is the one appointment without a picture of its own: it is drawn and said from the person whose day it is.
 
 **Repetition writes appointments; it does not replace them.** Planning a recurring appointment asks for a pattern and where it stops, and writes that many concrete appointments at once. They carry the id of the batch so it can be listed, extended and cleared together, but each stands on its own: a single day can be changed or dropped without the others noticing, and what was planned last month stays what last month showed.
 

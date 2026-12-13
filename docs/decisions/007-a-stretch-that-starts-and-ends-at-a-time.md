@@ -11,7 +11,7 @@ and both are wrong:
 - **a stretch of all-day days**, Sunday to Sunday. Then the board shows Oma at
   the head of the first Sunday from the moment the child gets up, and at the
   head of the last one all afternoon after she has gone. The announcement says
-  *und Oma kommt* at breakfast on the day she left.
+  *Heute ist Oma da* at breakfast on the day she left.
 - **a timed appointment on one day.** An appointment is one day; `end` before
   `start` is corrected to a quarter of an hour by the save.
 
@@ -70,13 +70,13 @@ it is close to right.
 
 **3. The edge days are spoken as the day, not as a running appointment.** A
 visit is a fact about the day, and the day sentence already says it: *Es ist
-Sonntagabend, und Oma kommt.* The first day says that from six on, and nothing
-about her before. A first version said it all day, and on the afternoon this
+Sonntagabend. Heute ist Oma da.* The first day says that from six on, and
+nothing before. A first version said it all day, and on the afternoon this
 was first used the board said *Heute ist Malte zu Besuch* about a Malte who
-was due at six. The last day says that she leaves, *…, und Oma fährt heute
-wieder*, until the stretch ends, and nothing about it afterwards. A stretch with
-a sentence of its own (*Heute ist Ferienlager*) says it on the first day from
-the time it begins, and on the last day until it ends. Around its two times it is announced as every appointment is: *Gleich kommt
+was due at six. The last day says it until the stretch ends, and nothing
+afterwards. A first version also had a guest's own clauses, *und Oma kommt* and
+*und Oma fährt heute wieder*, for a visit with no picture; that shape is gone
+(speech.md), and every stretch says its own sentence the same way. Around its two times it is announced as every appointment is: *Gleich kommt
 Besuch* shortly before the arrival, *Danach kommt Besuch* behind what is running,
 *Besuch ist gleich fertig* shortly before the leaving time. The *now* slot never
 says it as running, and its first day is never *gleich fertig* at a quarter past

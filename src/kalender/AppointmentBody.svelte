@@ -127,13 +127,14 @@
   let peopleState = $derived(named.length ? named.join(", ") + (draft.showPeople ? " · auf dem Board" : "") : "niemand");
 
   /* A choice with one card is not a choice, and one with none is empty. A fixed
-     appointment with no picture is the same kind of empty — with one exception: an
-     all-day appointment carrying people and no picture is the visit, and the visit
-     is *defined* by having no picture. Said once somebody pressed Fertig, not
-     while the sheet is still being filled in. */
-  let visiting = $derived(s.dayLong && draft.people.length > 0);
+     appointment with no picture is the same kind of empty — every one but a
+     birthday, which is drawn from the person whose day it is. A visit used to be
+     the other exception, defined by having no picture; it has one like anything
+     else now, and is said like anything else (announce.ts, `dayLine`). Said once
+     somebody pressed Fertig, not while the sheet is still being filled in. */
+  let birthday = $derived(s.dayLong && draft.people.some(id => { const person = shown().people.find(item => item.id === id); return !!person && bornOn(person, draft.date); }));
   let short = $derived(s.mode === "choice" && draft.options.length < 2);
-  let bare = $derived(s.mode === "symbols" && !draft.symbols.length && !visiting);
+  let bare = $derived(s.mode === "symbols" && !draft.symbols.length && !birthday);
   $effect(() => { s.canSave = !short && !bare; });
   let wantMore = $derived(bare
     ? "Noch ein Bild, sonst bleibt der Termin am Board leer."
@@ -161,13 +162,9 @@
       allDay: s.dayLong,
       away: s.dayLong && s.notHome,
       /* And it ends at a time on its last morning, which the day sentence says. */
-      leaves: s.spans && !s.whole && s.to ? s.spanTo : undefined,
       ...(s.spans && !s.whole ? { stretch: { word: s.title.trim(), arrives: !!s.from, leaves: !!s.to } } : {}),
       date: draft.date,
       ...(born.length ? { birthday: { names: born.map(person => person.name), age: ages.size === 1 ? [...ages][0] : undefined } } : {}),
-      /* Guests: not a child the board is for, as on the board (`guestsOn`). */
-      ...(s.dayLong && !born.length && !draft.symbols.length && on.some(person => !person.boardFor)
-        ? { visiting: on.filter(person => !person.boardFor).map(person => person.name) } : {}),
     };
   };
   let saidState = $derived.by(() => {
