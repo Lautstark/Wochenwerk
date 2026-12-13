@@ -190,6 +190,15 @@ grid the board draws them on, and is genuinely wider at one end or the other.
 Everything else is side by side, two that fill exactly the same hour included —
 those bracket nothing, and they are the household's own case at its plainest.
 
+**And the clock alone does not make a bracket out of two children's days.**
+Emma's Kita from nine to two and Mia's Turnen at quarter past eleven fit
+inside each other on the grid and nowhere else — Mia is not at the Kita — and
+the board said *Mia, jetzt ist Turnen. Danach kommt wieder Kita*: a Kita she
+does not go to, with Emma left out of it. So where both appointments carry people
+and none of them are the same, they are side by side whatever the times say. One
+that names nobody is about the household, and stays able to be the bracket around
+anybody's hour.
+
 **And there is a ceiling of two.** Past it the announcement is a schedule being
 read out. It is a lower number than the three that stops a choice from naming
 its cards, deliberately: there the ceiling counts words in one list, and here it
@@ -231,6 +240,7 @@ about something.
 | --- | --- |
 | within ~20 minutes | *Gleich kommt Kita.* |
 | further off, but soon after what is running | *Danach kommt Kita.* |
+| starts before what is running has ended, and not within ~20 minutes | nothing — it is not *after* anything |
 | nothing near | nothing — the next slot goes quiet, whatever is running |
 | next is an open choice | *Danach darfst du aussuchen: Laufrad fahren oder Spielplatz. Was möchtest du tun?* |
 | next is an open choice the cards of which cannot all be named | *Danach darfst du aussuchen.* |
@@ -262,6 +272,13 @@ So in a gap it is one question: is the wait short enough to promise, or is there
 nothing to say yet. *Dann kommt* is gone, and with it *Dann darfst du aussuchen* —
 two clips fewer to record, and one word fewer for a child to tell apart from
 *gleich*.
+
+**What starts inside the running stretch is not *danach*.** The wait is measured
+from the end of what is running, and a thing that begins before that end made it
+negative — which no horizon refuses. At nine the board said *Emma, jetzt ist Kita.
+Danach kommt Turnen* about an hour that started at quarter past eleven, in the
+middle of the Kita. Inside the running stretch it is the gap's question again:
+*gleich*, or nothing yet.
 
 **Nothing near is a silence and never a sentence.** There was a *Danach ist nichts
 geplant* here, said whenever something was running and the next thing lay past the
@@ -359,6 +376,12 @@ was never offered that word. Until something picks one, there is no appointment
 here to announce; the slot exists for the parents and not yet for the child. Once
 something picked, every sentence is about what was picked, in its word, and the
 title is not consulted at all.
+
+That includes the moment a choice is the bracket around something shorter — a
+snack inside the *Nachmittagszeit*. The snack is what is said, and what resumes
+after it is the choosing, in the words of a choice ahead: *Danach darfst du
+aussuchen: Laufrad oder Spielplatz.* Never *Danach kommt wieder Nachmittagszeit*,
+and no *wieder*, because the choice was never announced as running.
 
 | when | said |
 | --- | --- |

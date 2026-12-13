@@ -237,9 +237,21 @@ const TOGETHER = 2;
    no earlier on the grid the board draws them on, and is genuinely wider at one
    end or the other. Two that fill exactly the same span bracket nothing: that is
    the side-by-side case at its plainest — two children, two places, the same
-   hour — and neither of them is the thing the other is inside of. */
+   hour — and neither of them is the thing the other is inside of.
+
+   And the clock alone cannot make a bracket out of two children's days. Emma's
+   Kita from nine to two and Mia's Turnen at quarter past eleven fit inside
+   each other on the grid and nowhere else: Mia is not at the Kita, so the
+   board said *Mia, jetzt ist Turnen. Danach kommt wieder Kita* — a Kita she
+   does not go to, in a sentence that left Emma out entirely. Where both carry
+   people and none of them are the same, they are two places, side by side. An
+   appointment that names nobody is about the household, and can still be the
+   bracket around anybody's hour, or the hour inside anybody's day. */
+const shareSomebody = (outer: Appointment, inner: Appointment) =>
+  !outer.people.length || !inner.people.length || outer.people.some(id => inner.people.includes(id));
 const brackets = (outer: Appointment, inner: Appointment) =>
-  snapped(outer.start!) <= snapped(inner.start!) && snapped(outer.end!) >= snapped(inner.end!)
+  shareSomebody(outer, inner)
+  && snapped(outer.start!) <= snapped(inner.start!) && snapped(outer.end!) >= snapped(inner.end!)
   && (snapped(outer.start!) < snapped(inner.start!) || snapped(outer.end!) > snapped(inner.end!));
 
 /* What is left once every bracket is taken out: the things that have nothing
@@ -529,6 +541,13 @@ function nextLine(week: Appointment[], at: Date, now: string, running: Appointme
         .sort((a, b) => snapped(a.end!) - snapped(b.end!))[0]
     : undefined;
   if (around) {
+    /* A bracket can be a choice nobody has answered: a *Nachmittagszeit* holding
+       a Laufrad and a Spielplatz, with a snack inside it. Its title is what the
+       parents filed the slot under, and *Danach kommt wieder Nachmittagszeit* is
+       that word said to the child. What resumes is the choosing, so it is said
+       the way a choice ahead is — no *wieder*, because it was never announced as
+       running. */
+    if (undecided(around)) return [ahead(around, false, household)];
     const said = spokenName(around, household.cards);
     return said ? [about(around, utter(fixed(FRAMES.again), own(said)))] : [];
   }
@@ -573,27 +592,40 @@ function nextLine(week: Appointment[], at: Date, now: string, running: Appointme
      but was not yet *gleich* — which is the whole of what *Dann kommt* ever was,
      and it leaned on a *Gerade ist nichts geplant* in front of it that now yields
      to it, leaving it referring to nothing. One threshold there: either the wait
-     is short enough to promise, or there is nothing to say yet. */
-  if (!soon && (!running.length || wait > HORIZON)) return [];
-  if (undecided(next)) {
-    const offered = namedOptions(next, household);
-    /* Named, so there is something to be asked about: the question follows the
-       cards here as it does when the choice is open. Where they cannot all be
-       named the sentence stops after saying a choice is coming — asking what the
-       child wants, between nothing said, is a question with no answer in it. */
-    return [about(next, offered
-      ? utter(fixed(soon ? FRAMES.soonChooseFrom : FRAMES.afterChooseFrom),
-          ...listing(offered, fixed(FRAMES.or)), fixed(FRAMES.stop), fixed(FRAMES.asking))
-      : utter(fixed(soon ? FRAMES.soonChoose : FRAMES.afterChoose)))];
-  }
+     is short enough to promise, or there is nothing to say yet.
+
+     The same holds for what starts before the running thing ends. It is not
+     *after* anything — Mia's Turnen at quarter past eleven begins in the
+     middle of Emma's Kita — and measured from the end the wait came out negative,
+     which no horizon can refuse: at nine the board said *Danach kommt Turnen*,
+     two hours and a whole Kita morning early. Inside the running stretch there is
+     no *danach* to say, so it is the gap's one question again: *gleich*, or
+     nothing yet. */
+  const inside = minute(next.start!) < minute(until);
+  if (!soon && (!running.length || inside || wait > HORIZON)) return [];
+  if (undecided(next)) return [ahead(next, soon, household)];
   const written = ownSentence(next, soon ? "soon" : "after");
   if (written) return [about(next, written)];
   const said = spokenName(next, household.cards);
   if (!said) return [];
-  /* Not *soon* means something is running — the line above has sent every gap
-     home — so *danach* always has the thing it follows. */
+  /* Not *soon* means something is running and this starts after it — the line
+     above has sent every gap and everything inside home — so *danach* always has
+     the thing it follows. */
   const when = soon ? FRAMES.soon : FRAMES.after;
   return [about(next, utter(fixed(when), own(said), ...(next.chosen ? [fixed(FRAMES.decided)] : [])))];
+}
+
+/* A choice nobody has answered yet, still to come. Named, so there is something
+   to be asked about: the question follows the cards here as it does when the
+   choice is open. Where they cannot all be named the sentence stops after saying
+   a choice is coming — asking what the child wants, between nothing said, is a
+   question with no answer in it. */
+function ahead(choice: Appointment, soon: boolean, household: Household): Utterance {
+  const offered = namedOptions(choice, household);
+  return about(choice, offered
+    ? utter(fixed(soon ? FRAMES.soonChooseFrom : FRAMES.afterChooseFrom),
+        ...listing(offered, fixed(FRAMES.or)), fixed(FRAMES.stop), fixed(FRAMES.asking))
+    : utter(fixed(soon ? FRAMES.soonChoose : FRAMES.afterChoose)));
 }
 
 /* What comes next stops at the day. *Einmal schlafen, dann ist Kita* reached past

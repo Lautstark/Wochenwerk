@@ -286,6 +286,24 @@ describe("two beside each other", () => {
       .toEqual(["Es ist Dienstagmorgen.", "Jetzt ist Musik."]);
   });
 
+  it("does not make one child's day the bracket around the other child's hour", () => {
+    /* The day this was found on: Emma's Kita from nine to two, Mia's
+       Turnen at quarter past eleven. They fit inside each other on the clock and
+       nowhere else, and the board said *Mia, jetzt ist Turnen. Danach kommt
+       wieder Kita* — a Kita Mia does not go to, with Emma left out. */
+    const home = house([], [person("e", "Emma"), person("b", "Mia")]);
+    const day = [appointment("09:00", "14:00", { title: "Kita", people: ["e"] }),
+      appointment("11:15", "12:00", { title: "Turnen", people: ["b"] })];
+    expect(said(day, at("11:20"), home))
+      .toEqual(["Es ist Dienstagmorgen.", "Emma, jetzt ist Kita.", "Mia, jetzt ist Turnen."]);
+    /* And where somebody is in both, it is still a bracket: the hour is the
+       child's, inside the child's own day. */
+    const own = [appointment("09:00", "14:00", { title: "Kita", people: ["e"] }),
+      appointment("11:15", "12:00", { title: "Turnen", people: ["e"] })];
+    expect(said(own, at("11:20"), home))
+      .toEqual(["Es ist Dienstagmorgen.", "Emma, jetzt ist Turnen.", "Danach kommt wieder Kita."]);
+  });
+
   it("keeps the name where the third thing is a bracket rather than a third place", () => {
     /* Three running is not three side by side. A Kita around two parallel hours
        leaves two innermost, which is under the ceiling, and both are addressed. */
@@ -352,6 +370,21 @@ describe("what comes next", () => {
     expect(said(week, at("09:00"), house())[2]).toBe("Danach kommt Turnen.");
   });
 
+  it("does not say danach about what starts before the running thing ends", () => {
+    /* The same day, at nine: *Emma, jetzt ist Kita. Danach kommt Turnen*,
+       two hours early and about something that is not after the Kita at all.
+       Inside the running stretch it is *gleich* or nothing — the gap's rule. */
+    const home = house([], [person("e", "Emma"), person("b", "Mia")]);
+    const day = [appointment("09:00", "14:00", { title: "Kita", people: ["e"] }),
+      appointment("11:15", "12:00", { title: "Turnen", people: ["b"] })];
+    expect(said(day, at("09:00"), home)).toEqual(["Es ist Dienstagmorgen.", "Emma, jetzt ist Kita."]);
+    expect(said(day, at("10:50"), home)).toEqual(["Es ist Dienstagmorgen.", "Emma, jetzt ist Kita."]);
+    expect(said(day, at("10:55"), home)).toEqual(["Es ist Dienstagmorgen.", "Emma, jetzt ist Kita.", "Gleich kommt Turnen."]);
+    /* The same holds for an hour inside the household's own bracket. */
+    const nested = [appointment("08:45", "14:00", { title: "Kita" }), appointment("11:00", "11:45", { title: "Turnen" })];
+    expect(said(nested, at("09:00"), house())).toEqual(["Es ist Dienstagmorgen.", "Jetzt ist Kita."]);
+  });
+
   it("leaves the empty stretch to the now sentence when nothing is running", () => {
     /* *Gerade ist nichts geplant* is the whole of what is true here: the supper
        is hours off, and a second sentence about it would either name something
@@ -403,6 +436,20 @@ describe("what comes next", () => {
 describe("a choice", () => {
   const offered = (options: string[], extra: Partial<Appointment> = {}) =>
     [appointment("14:00", "16:00", { title: undefined, symbols: [], options, ...extra })];
+
+  it("comes back as a choice, never by its title, when something inside it ends", () => {
+    /* A *Nachmittagszeit* with a snack in it. The snack is the innermost and is
+       said; what resumes is the choosing, and the title is the parents' filing
+       word — *Danach kommt wieder Nachmittagszeit* was that word said aloud. */
+    const cards = house([card("l", "Laufrad"), card("s", "Spielplatz")]);
+    const week = [appointment("14:00", "17:00", { title: "Nachmittagszeit", symbols: [], options: ["l", "s"] }),
+      appointment("15:00", "15:45", { title: "Snack" })];
+    expect(said(week, at("15:10"), cards)).toEqual([
+      "Es ist Dienstagnachmittag.",
+      "Jetzt ist Snack.",
+      "Danach darfst du aussuchen: Laufrad oder Spielplatz. Was möchtest du tun?",
+    ]);
+  });
 
   it("is the whole announcement while it is open", () => {
     const cards = [card("s", "Schwimmbad"), card("p", "Spielplatz")];
