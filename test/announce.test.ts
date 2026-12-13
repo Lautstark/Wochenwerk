@@ -396,9 +396,8 @@ describe("what comes next", () => {
   });
 
   it("shows under the switch what the board would say", () => {
-    expect(addressing("Mia", "Turnen", true)).toBe("Mia, jetzt ist Turnen.");
-    expect(addressing("Mia", "Turnen", false)).toBe("Jetzt ist Turnen.");
-    expect(addressing("Mia", undefined, true)).toBe("Mia, jetzt ist …");
+    expect(addressing("Mia", true)).toBe("Mia, jetzt ist …");
+    expect(addressing("Mia", false)).toBe("Jetzt ist …");
   });
 
   it("says both of two things that start together, each to its own child", () => {

@@ -265,16 +265,19 @@ export function addressee(on: readonly Person[], everybody: Iterable<Person>): P
 }
 
 /**
- * The sentence the person editor shows under its switch: what the board would
- * say while one of this person's appointments runs, with the switch as it is.
- * Built from the frames the board speaks from, so it cannot promise something
- * else. Without a word there is no appointment to show, and the sentence stops
- * where the word would stand.
+ * The sentence the person editor shows under its switch: how the board begins a
+ * sentence about this person, with the switch as it is — *Mia, jetzt ist …* or
+ * *Jetzt ist …*. Built from the frames the board speaks from, so it cannot
+ * promise something else.
+ *
+ * It stops where the appointment would stand, on purpose. Taken from one of the
+ * person's own appointments it put whatever came first into the settings — a
+ * therapy, as it happened — and an invented one is a sentence the board never
+ * says about this person. What the switch changes is the name in front, and
+ * that is all the sentence shows.
  */
-export function addressing(name: string, word: string | undefined, addressed: boolean): string {
-  const what = own(word?.trim() || "…");
-  const text = utter(...(addressed ? [own(name), fixed(FRAMES.nowFor)] : [fixed(FRAMES.now)]), what).text;
-  return word?.trim() ? text : text.replace(/…\.$/, "…");
+export function addressing(name: string, addressed: boolean): string {
+  return utter(...(addressed ? [own(name), fixed(FRAMES.nowFor)] : [fixed(FRAMES.now)]), own("…")).text.replace(/…\.$/, "…");
 }
 
 /* The words of the cards on offer, or nothing where they cannot all be named.

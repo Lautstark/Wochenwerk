@@ -232,10 +232,11 @@ staying the week — both have a birthday and an age — so it is asked and not
 worked out. Until a household has switched it on for anybody, everybody counts,
 as before the switch existed.
 
-The editor shows under the switch what it changes, in one of this person's own
-appointments said the way the board would say it — *Mia, jetzt ist Turnen.* or
-*Jetzt ist Turnen.* — and not an invented one, which would be a sentence the
-board never says about this person.
+The editor shows under the switch what it changes, and only that: how the
+sentence begins — *Mia, jetzt ist …* or *Jetzt ist …*. It names no appointment.
+Taken from the person's own it put whatever came first into the settings, a
+therapy as it happened, and an invented one is a sentence the board never says
+about this person.
 
 **And there is a ceiling of two.** Past it the announcement is a schedule being
 read out. It is a lower number than the three that stops a choice from naming

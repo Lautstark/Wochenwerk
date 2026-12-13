@@ -6,9 +6,9 @@
      A panel and not a dialog, for the reason CardEditor gives: the only place
      this is reached from is the Personen panel, which is already inside a sheet. */
   import { untrack } from "svelte";
-  import { addDays, allDay, iso, spokenName, TONES, type Person } from "../model.js";
+  import { TONES, type Person } from "../model.js";
   import { addressing } from "../announce.js";
-  import { allCards, between, putPerson, setBirthday } from "../db.js";
+  import { putPerson, setBirthday } from "../db.js";
   import { pickFile } from "../ui.js";
   import Face from "../pieces/Face.svelte";
 
@@ -20,26 +20,9 @@
   let nameField: HTMLInputElement;
   let boardFor = $state(!!draft.boardFor);
 
-  /* The example under the switch is one of this person's own appointments, said
-     the way the board would say it. A made-up one was always wrong for somebody:
-     *Opa, jetzt ist Turnen* explains the switch with a sentence the board will
-     never say. The nearest one ahead, else the latest one behind, and one that is
-     about this person alone where there is one — that is the case the switch is
-     about. None at all, and the sentence stops where the word would stand. */
-  let word: string | undefined = $state();
-  void (async () => {
-    const today = new Date();
-    const [appointments, cards] = await Promise.all([between(iso(addDays(today, -60)), iso(addDays(today, 60))), allCards()]);
-    const byId = new Map(cards.map(card => [card.id, card]));
-    const theirs = appointments
-      .filter(item => !allDay(item) && item.people.includes(draft.id) && spokenName(item, byId))
-      .sort((a, b) => `${a.date}${a.start}`.localeCompare(`${b.date}${b.start}`));
-    const now = `${iso(today)}${today.toTimeString().slice(0, 5)}`;
-    const rank = (list: typeof theirs) => list.find(item => `${item.date}${item.start}` >= now) ?? list.at(-1);
-    const pick = rank(theirs.filter(item => item.people.length === 1)) ?? rank(theirs);
-    word = pick && spokenName(pick, byId);
-  })();
-  let example = $derived(addressing(name.trim() || draft.name || "…", word, boardFor));
+  /* The example under the switch is only how the sentence begins — see
+     `addressing` for why it names no appointment. */
+  let example = $derived(addressing(name.trim() || draft.name || "…", boardFor));
 
   /* The face follows the field: it read `draft.name`, which a new person has none
      of, so typing redrew an avatar that went on saying „?" until the moment it
