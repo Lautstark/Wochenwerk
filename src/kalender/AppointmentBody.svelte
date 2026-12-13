@@ -187,7 +187,7 @@
   };
 
   async function erase() {
-    if (draft.series) {
+    if (draft.series && !s.holiday) {
       const scope = await askScope("löschen", $state.snapshot(s.counts), { kind: s.shapeOfBatch() });
       if (!scope) return;
       if (scope !== "one") { const series = draft.series; return gone(() => dropSeries(series, scope === "from" ? s.anchor : undefined)); }
@@ -250,7 +250,7 @@
         /* The day that was opened may be one the stretch no longer reaches. */
         if (plain.date < from || plain.date > until) { handle.close(); return s.done(); }
       }
-    } else if (batch) {
+    } else if (batch && !s.holiday) {
       const pattern: Pattern = s.repeat === "weekly" ? { kind: "weekly", weekdays: [...s.weekly].sort((one, other) => one - other) }
         : s.repeat === "yearly" ? { kind: "yearly" } : { kind: "daily" };
       const stop = (s.stretch ? s.spanTo : s.until) || batch.until;
@@ -291,6 +291,8 @@
          that is the stretch changing, not this day. */
       const before = s.stretch ? { ...s.appointment, start: plain.start, end: plain.end } : s.appointment;
       if (!strays(plain, before) && plain.date === s.anchor) { handle.close(); return s.done(); }
+      /* A Feiertag's day is changed as this day; the rest is the settings'. */
+      if (s.holiday) { await put(plain); handle.close(); return s.done(); }
       const counts = { from: (await reachOf(plain.series, s.anchor)).length, all: (await reachOf(plain.series)).length };
       /* The day is the one thing a change over a batch cannot carry: which days a
          batch falls on is what its rule says, and that is a row further up. */

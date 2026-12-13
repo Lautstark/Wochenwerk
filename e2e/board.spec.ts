@@ -524,3 +524,18 @@ test("a visit from one Sunday evening to the next Sunday morning is one bar, fro
     expect(morning.width).toBeGreaterThan(next.width * .1);
   }
 });
+
+test("a Feiertag over two days is one bar across both", async ({ page }) => {
+  await at(page, "09:30", "2026-12-22");
+  const christmas: Series = {
+    id: "feiertag-weihnachten", pattern: { kind: "holiday", holiday: "weihnachten", land: "BY" },
+    from: "2026-12-01", until: "2126-12-31", skipped: [], allDay: true, createdAt: 0, updatedAt: 0,
+    shape: { title: "Weihnachten", speech: "Heute ist Weihnachten.", symbols: [symbol("Weihnachten")], options: [], people: [], showPeople: false },
+  };
+  await openBoard(page, { series: [christmas] });
+  await expect(bars(page)).toHaveCount(1);
+  const [friday, saturday, drawn] = await Promise.all([box(column(page, "FR")), box(column(page, "SA")), box(bars(page))]);
+  expect(drawn.x).toBeGreaterThanOrEqual(friday.x - 1);
+  expect(drawn.x + drawn.width).toBeLessThanOrEqual(saturday.x + saturday.width + 1);
+  expect(drawn.width).toBeGreaterThan(friday.width);
+});

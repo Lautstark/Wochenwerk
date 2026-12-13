@@ -67,7 +67,7 @@
      it holds where this day lies before it. */
   let seriesLine = $derived(!draft.series ? "" : s.batch
     ? `↻ ${s.batch.pattern.kind === "daily" ? "jeden Tag" : s.batch.pattern.kind === "yearly" ? "jedes Jahr"
-        : `wöchentlich ${s.batch.pattern.weekdays.map(day => weekdays[day]).join(" ")}`} · bis ${dateLabel(s.batch.until)}`
+        : s.batch.pattern.kind === "weekly" ? `wöchentlich ${s.batch.pattern.weekdays.map(day => weekdays[day]).join(" ")}` : "Feiertag"} · bis ${dateLabel(s.batch.until)}`
       + (draft.date < s.batch.from ? ` · gilt ab ${dateLabel(s.batch.from)}` : "")
     : "↻ Teil einer Serie");
 
@@ -93,6 +93,9 @@
 {#snippet shortcut(on: boolean, label: string, time: string, press: () => void)}<button type="button" class="shortcut" aria-pressed={on} onclick={press}>{label}<span class="shortcut__time">{time}</span></button>{/snippet}
 
 <div class="lines">
+  {#if s.holiday}
+    <p class="line line--note small muted">Feiertag · Änderungen hier gelten nur für diesen Tag. An, aus und das Bild für alle kommenden stehen unter Einstellungen → Feiertage.</p>
+  {:else}
   <label class="line"><span class="line__what">Ganztägig</span><input class="switch" type="checkbox" bind:checked={s.whole} /></label>
   <label class="line"><span class="line__what">Tag</span><span class="line__value"><input class="field" type="date" bind:value={s.date} /></span></label>
   {#if s.whole}
@@ -116,4 +119,5 @@
     {#if s.repeat !== "none"}<label class="line"><span class="line__what">Endet am</span><span class="line__value"><input class="field" type="date" bind:value={s.until} /></span></label>{/if}
   {/if}
   {#if draft.series && !s.stretch}<p class="line line--note small muted">{seriesLine}</p>{/if}
+  {/if}
 </div>

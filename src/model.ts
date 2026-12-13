@@ -1,5 +1,6 @@
 /* What both routes agree on: the calendar writes these records, the board reads
    them. Nothing here knows where they are stored. */
+import { holidayBetween, type Bundesland } from "./holidays.js";
 
 /** Household configuration: the visible window of a day and the planning grid. */
 export const board = { from: "07:00", to: "20:30", snap: 15 };
@@ -120,7 +121,11 @@ export const notAtHome = (appointment: Appointment) => (allDay(appointment) || !
 export type Pattern =
   | { kind: "daily" }
   | { kind: "weekly"; weekdays: number[] }
-  | { kind: "yearly" };
+  | { kind: "yearly" }
+  /* A Feiertag in a Bundesland: the days come from holidays.ts, year by year.
+     One rule per holiday, written by the settings and never by the editor, so
+     an occurrence is edited or deleted like any other day of a batch. */
+  | { kind: "holiday"; holiday: string; land: Bundesland };
 /* What every day of a batch looks like. An appointment minus the three things that
    belong to a day rather than to the rule: which day it is, which batch it is in,
    and what was picked on it. */
@@ -192,7 +197,8 @@ export function expand(series: Series, from: string, to: string): Appointment[] 
 }
 export const samePattern = (a: Pattern, b: Pattern): boolean =>
   a.kind === b.kind && (a.kind !== "weekly" || (b.kind === "weekly"
-    && a.weekdays.length === b.weekdays.length && a.weekdays.every((day, index) => day === b.weekdays[index])));
+    && a.weekdays.length === b.weekdays.length && a.weekdays.every((day, index) => day === b.weekdays[index])))
+  && (a.kind !== "holiday" || (b.kind === "holiday" && a.holiday === b.holiday && a.land === b.land));
 
 /* Whether an appointment has been given something of its own since the batch wrote
    it. Nothing records that, and nothing should: it is a comparison, not a flag, and
@@ -363,6 +369,7 @@ export function anniversary(date: string, year: number): string {
 
 /** Which dates a pattern covers between its bounds. Monday is 0. */
 export function occurrences(pattern: Pattern, from: string, until: string): string[] {
+  if (pattern.kind === "holiday") return holidayBetween(pattern.holiday, pattern.land, from, until);
   const start = new Date(`${from}T00:00`), stop = new Date(`${until}T00:00`);
   const dates: string[] = [];
   /* A yearly pattern steps by years. Walking it a day at a time would need thirty

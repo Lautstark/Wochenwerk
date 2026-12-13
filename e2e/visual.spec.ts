@@ -179,6 +179,8 @@ const HEADINGS: ReadonlyArray<readonly [string, string]> = [
   ["Stimme", "keine gewählt"],
   /* Off until a household switches it on and gives a place. */
   ["Wetter", "aus"],
+  /* Off until a Bundesland is chosen. */
+  ["Feiertage", "aus"],
   ["Karten", "0 Karten"],
   ["Personen", "0 Personen"],
 ]

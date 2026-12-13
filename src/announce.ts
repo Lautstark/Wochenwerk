@@ -1,3 +1,4 @@
+import { holidaySentences } from "./holidays.js";
 import { allDay, banded, board, bornOn, cardSays, dayFact, daypartTimes, iso, minute, notAtHome, reading, snapped, spokenName, undecided,
   type Appointment, type Card, type Moment, type Person } from "./model.js";
 import { turns, type Feel, type Later, type Sky, type Weather } from "./weather.js";
@@ -163,8 +164,11 @@ const DAYS = WEEKDAYS.flatMap(day => DAYPARTS.map(part => `${day}${part}`));
 const DAYPART_WHEN = ["morgens", "mittags", "nachmittags", "abends"];
 const AGES = ["", "eins", "zwei", "drei", "vier", "fünf", "sechs", "sieben", "acht", "neun", "zehn", "elf", "zwölf"];
 /** Every clip that is not a household word: what has to be recorded up front. */
+/* The Feiertage say a sentence of their own, like any named day fact — but it is
+   one from a fixed table rather than one a household typed, so it can be
+   recorded before the first holiday is ever switched on. */
 export const vocabulary = (): string[] => [...DAYS, ...AGES.filter(Boolean), ...Object.values(FRAMES),
-  ...Object.values(OUTSIDE), ...Object.values(THEN)];
+  ...Object.values(OUTSIDE), ...Object.values(THEN), ...holidaySentences()];
 
 /** Where *gleich* stops and *danach* begins. Minutes, and the child never hears it. */
 const SOON = 20;

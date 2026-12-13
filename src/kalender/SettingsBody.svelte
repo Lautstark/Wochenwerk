@@ -49,6 +49,7 @@
   import Picture from "../pieces/Picture.svelte";
   import Face from "../pieces/Face.svelte";
   import CardEditor from "./CardEditor.svelte";
+  import FeiertagePanel from "./FeiertagePanel.svelte";
   import PersonEditor from "./PersonEditor.svelte";
 
   let { s }: { s: SettingsState; handle: unknown } = $props();
@@ -73,7 +74,7 @@
    */
   const unfolded = $state({
     aussehen: true, daten: false, symbole: false, stimme: false,
-    karten: false, personen: false, wetter: false,
+    karten: false, personen: false, wetter: false, feiertage: false,
   });
 
   /* localStorage, like the three siblings: the scheme has to be readable before
@@ -196,6 +197,7 @@
      symbols are in force. */
   let dataState = $state("");
   let symbolsState = $state("");
+  let holidaysState = $state("");
   /* The name of the Ablage folder METACOM was found in, until the next act on
      the symbols — it is the answer to a question just asked. */
   let fromFolder = $state<string | null>(null);
@@ -553,5 +555,6 @@
   words={AZURE_WORDS} announce={say}
   ><p>Kostet etwas und braucht ein Konto bei Microsoft. Die Wörter gehen von diesem Browser direkt an Microsoft; der Schlüssel bleibt hier und gilt für den ganzen Kalender.</p></AzureConnection><p class="small faint">Eine Stimme für den ganzen Kalender — nicht je Termin oder Karte.</p></Panel>
 <Panel section="Wetter" state={weatherState} class="panel__body" bind:open={unfolded.wetter}><label class="weather-switch"><span>Wetter auf dem Board zeigen und ansagen</span><input class="switch" type="checkbox" role="switch" checked={weatherOn} onchange={event => void switchWeather(event.currentTarget.checked)} /></label><p class="small faint">Oben über heute stehen dann ein Wetterbild und die Temperatur, und die Ansage sagt, wie es draußen ist. Gilt nur in diesem Browser, also dort einschalten, wo das Board läuft.</p>{#if weatherOn}{#if place && !changingPlace}<div class="weather-place"><span>{placeName(place)}{#if place.where}<span class="faint">{" · "}{place.where}</span>{/if}</span><button class="link-btn" type="button" onclick={() => { changingPlace = true; found = undefined; }}>Ändern</button></div>{:else}<form class="place-search" onsubmit={event => { event.preventDefault(); void searchPlace(); }}><input class="field" type="search" aria-label="Ort" autocomplete="off" placeholder="Ort, Stadtteil oder Postleitzahl" bind:value={placeQuery} /><button class="btn sm" type="submit">Suchen</button></form>{#if found && !found.length}<p class="small faint">Keinen Ort zu „{asked}“ gefunden. Versuch es mit dem Ortsnamen.</p>{/if}{#if found?.length}<ul class="place-hits">{#each found as hit (`${hit.lat},${hit.lon}`)}<li><button class="place-hit" type="button" onclick={() => void keepPlace(hit)}><span class="place-hit__name">{hit.name}</span><span class="place-hit__where">{hit.where}</span></button></li>{/each}</ul>{/if}{#if place}<button class="link-btn" type="button" onclick={() => { changingPlace = false; found = undefined; placeQuery = ""; }}>Abbrechen</button>{/if}{/if}<details class="data-note"><summary>Welche Daten übertragen werden</summary><p class="small faint">Etwa einmal pro Stunde fragt dieser Browser bei <a href="https://open-meteo.com/" target="_blank" rel="noreferrer noopener">Open-Meteo.com</a> nach dem Wetter, einem freien Wetterdienst aus der Schweiz, dessen Daten unter CC BY 4.0 stehen. Dabei werden deine IP-Adresse und der Ort übertragen, auf etwa zehn Kilometer gerundet. Beim Suchen außerdem dein Suchbegriff. Termine, Namen und Sätze werden nie übertragen.</p></details>{/if}</Panel>
+<Panel section="Feiertage" state={holidaysState} class="panel__body" bind:open={unfolded.feiertage}><FeiertagePanel {say} headline={text => { holidaysState = text; }} /></Panel>
 <Panel section="Karten" state={`${cardList.length} ${cardList.length === 1 ? "Karte" : "Karten"}`} class="panel__body" bind:open={unfolded.karten}>{#if editingCard}<CardEditor card={editingCard} done={async () => { editingCard = null; await load(); moved(); }} />{:else}<p class="small muted">Karten sind das, was zur Wahl steht: ein Bild mit NFC-Tag, das du hinlegst.</p><div class="rows">{#each cardList as card}<Row title={card.name}>{#snippet lead()}<Picture symbol={card.symbol} name={card.name} />{/snippet}{#snippet state()}{#if card.nfc}<code class="nfc">{card.nfc}</code>{:else}<span class="row__state small muted">keine Nummer</span>{/if}{/snippet}{#snippet actions()}<Overflow label="Mehr" anchor={false} class="btn icon quiet" build={add => { add("Bearbeiten", () => { editingCard = card; }); add("Entfernen", () => void eraseCard(card), { danger: true }); }} />{/snippet}</Row>{/each}</div>{#if !cardList.length}<p class="empty">noch keine</p>{/if}<button class="btn sm" type="button" onclick={() => { editingCard = { id: uuid(), name: "", updatedAt: 0 }; }}>＋ Neue Karte</button>{/if}</Panel>
 <Panel section="Personen" state={`${people.length} ${people.length === 1 ? "Person" : "Personen"}`} class="panel__body" bind:open={unfolded.personen}>{#if editingPerson}<PersonEditor person={editingPerson} done={async () => { editingPerson = null; await load(); moved(); }} />{:else}{#snippet personRow(person: Person)}<Row title={person.name} state={person.birthday ? `Geburtstag ${dayLabel(person.birthday)}` : "kein Geburtstag"}>{#snippet lead()}<Face {person} />{/snippet}{#snippet actions()}<Overflow label="Mehr" anchor={false} class="btn icon quiet" build={add => { add("Bearbeiten", () => { editingPerson = person; }); add("Entfernen", () => void erasePerson(person), { danger: true }); }} />{/snippet}</Row>{/snippet}{#if forBoard.length}<p class="small faint people-group">Für sie ist das Board</p><div class="rows">{#each forBoard as person (person.id)}{@render personRow(person)}{/each}</div>{#if others.length}<p class="small faint people-group">Weitere Personen</p>{/if}{/if}<div class="rows">{#each others as person (person.id)}{@render personRow(person)}{/each}</div>{#if !people.length}<p class="empty">noch niemand</p>{/if}<button class="btn sm" type="button" onclick={() => { editingPerson = { id: uuid(), name: "", initials: "", tone: "", updatedAt: 0 }; }}>＋ Neue Person</button>{/if}</Panel>

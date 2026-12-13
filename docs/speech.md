@@ -600,7 +600,9 @@ so that no seam ever falls inside a word — the twelve ages, and eighteen weath
 clauses. Those are whole clauses, nine that open the sentence (*Draußen scheint
 die Sonne*, *Draußen ist es kalt*, …) and nine that follow its *und* (*später
 regnet es*, *es ist kalt*, …): an opening clause carries *Draußen* and a capital and
-a following one does not, so they are recorded apart. That list is what a recorder
+a following one does not, so they are recorded apart. The Feiertage add their
+sentences — *Heute ist Nikolaus.*, *Heute ist Feiertag.* for the quiet ones — because
+they come from a fixed table and not from a household's typing. That list is what a recorder
 walks. A frame written anywhere but in `FRAMES` would be a clip nobody was asked
 to record — silence on the board, and nothing else to notice it — so a test
 plays a whole day and fails on any fixed part that is not in the vocabulary.

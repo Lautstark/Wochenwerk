@@ -1070,7 +1070,10 @@ export async function repattern(series: string, pattern: Pattern, from: string, 
    edited along with it — they are part of the batch, and a batch that changed
    shape everywhere except on the days somebody touched would be a strange thing to
    look at. From a date, the batch splits, exactly as a new rule does. */
-export async function editSeries(series: string, change: Partial<Appointment>, from?: string): Promise<number> {
+export async function editSeries(series: string, change: Partial<Appointment>, from?: string,
+  /* Days somebody gave something of their own that this change must leave as
+     they are. They still move into the half the cut leaves, unchanged. */
+  spare: (appointment: Appointment) => boolean = () => false): Promise<number> {
   const record = await (await db()).get("series", series);
   if (!record) return 0;
   const touched = await reachOf(series, from);
@@ -1087,6 +1090,10 @@ export async function editSeries(series: string, change: Partial<Appointment>, f
   }
   for (const appointment of await overridesOf(series)) {
     if (from && appointment.date < from) continue;
+    if (spare(appointment)) {
+      if (target !== series) await keep("appointments", { ...appointment, series: target, updatedAt: now });
+      continue;
+    }
     /* What was chosen belongs to the day it was chosen on, so a change over a batch
        never carries one across — `change` is written without it. It can still take
        one away, though: a card that is no longer offered is not an answer, and

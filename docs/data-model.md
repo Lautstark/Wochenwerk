@@ -80,10 +80,24 @@ there was nothing left for that tone to answer.
 | Field | Purpose |
 | --- | --- |
 | `id` | UUID, referenced by every appointment the batch produced. |
-| `pattern` | `daily`, `weekly` with weekdays, or `yearly`. |
+| `pattern` | `daily`, `weekly` with weekdays, `yearly`, or `holiday` with a holiday and a Bundesland. |
 | `from`, `until` | Where the batch started and stopped. A count is turned into an `until` when it is created. |
 | `allDay` | What shape the batch had, for listing it. |
 | `arrives`, `leaves` | A stretch only: the time on its first day it begins, and on its last day it ends. Absent means all day at that end. |
+
+**A Feiertag is a series too.** One rule per holiday the household keeps —
+„Nikolaus, in Bayern" — whose days come from `holidays.ts`: the public holidays
+from `feiertagejs`, which knows which Land has which and since when, and the days a
+child knows that are no public holiday (Fasching, Sankt Martin, Nikolaus,
+Heiligabend …) worked out by hand. What each looks like — one METACOM name, one
+ARASAAC number, one sentence — is a table written by hand and keyed by a fixed id;
+a holiday without a row is not shown. The rules are written by Einstellungen →
+Feiertage and never by the appointment sheet: switching one off or giving it
+another picture cuts the rule at today, so the days behind stay as they were, and
+another picture leaves a day somebody already changed by hand as it is. One day of
+it is opened, changed and deleted like any day of a batch — for that day only. The
+Bundesland lives in the rules, not in `Settings`, so it travels with them into a
+shared folder.
 
 A repetition is **a way of writing many appointments at once**, not a rule stored
 instead of them. Creating one writes the appointments; the series only remembers

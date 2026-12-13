@@ -48,6 +48,10 @@ export class Editing {
      bis Freitag" once it is written, and nothing needs to — they are the same
      five days. Everything else is a rule, and is asked about as one. */
   readonly stretch: boolean;
+  /* A day of a Feiertag (kalender/feiertage.ts). Its rule belongs to the
+     settings, so here it is only ever this one day: changed or deleted, and
+     nothing asked about the rest. */
+  readonly holiday: boolean;
   /* Where this one sits in the batch is where it was written, not what the day
      field currently says. */
   readonly anchor: string;
@@ -86,10 +90,11 @@ export class Editing {
     this.done = done;
     this.batch = batch;
     this.stretch = batch?.pattern.kind === "daily" && batch.allDay;
+    this.holiday = batch?.pattern.kind === "holiday";
     this.anchor = appointment.date;
     this.draft = draft;
     this.mode = draft.options.length ? "choice" : "symbols";
-    this.repeat = batch ? batch.pattern.kind : "none";
+    this.repeat = batch && batch.pattern.kind !== "holiday" ? batch.pattern.kind : "none";
     this.weekly = batch?.pattern.kind === "weekly" ? [...batch.pattern.weekdays]
       : [(new Date(`${draft.date}T00:00`).getDay() + 6) % 7];
     this.title = draft.title ?? "";

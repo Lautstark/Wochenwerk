@@ -527,3 +527,37 @@ describe("a stretch that starts and ends at a time", () => {
     expect(await awayAhead("2026-09-01", "2026-09-07")).toBe("2026-09-06");
   });
 });
+
+describe("a Feiertag", () => {
+  const nikolaus = { kind: "holiday" as const, holiday: "nikolaus", land: "BY" as const };
+  const weihnachten = { kind: "holiday" as const, holiday: "weihnachten", land: "BY" as const };
+  const picture = (id: string) => ({ ...shape(), title: "Weihnachten", symbols: [{ source: "arasaac" as const, id, label: "Weihnachten" }] });
+
+  it("is a rule whose days come from the holiday, year after year", async () => {
+    await createSeries(nikolaus, "2026-12-01", "2126-12-31", shape());
+    expect((await week(new Date("2026-11-30T00:00"))).map(item => item.date)).toEqual(["2026-12-06"]);
+    expect((await week(new Date("2027-12-06T00:00"))).map(item => item.date)).toEqual(["2027-12-06"]);
+  });
+
+  it("falls on both of its days, so the board draws one bar across them", async () => {
+    await createSeries(weihnachten, "2026-12-01", "2126-12-31", picture("1"));
+    expect((await week(new Date("2026-12-21T00:00"))).map(item => item.date)).toEqual(["2026-12-25", "2026-12-26"]);
+  });
+
+  it("switched off from a day, keeps what lies before it", async () => {
+    const id = await createSeries(nikolaus, "2026-12-01", "2126-12-31", shape());
+    await dropSeries(id, "2027-01-01");
+    expect(await week(new Date("2026-11-30T00:00"))).toHaveLength(1);
+    expect(await week(new Date("2027-12-06T00:00"))).toHaveLength(0);
+  });
+
+  it("given another picture, leaves a day somebody changed by hand as it is", async () => {
+    const id = await createSeries(weihnachten, "2026-12-01", "2126-12-31", picture("1"));
+    const [first] = await week(new Date("2026-12-21T00:00"));
+    await put({ ...first, symbols: [{ source: "arasaac", id: "9", label: "eigenes" }] });
+    await editSeries(id, { symbols: [{ source: "arasaac", id: "2", label: "Weihnachten" }] }, "2026-12-20",
+      appointment => appointment.symbols[0]?.id !== "1");
+    const days = await week(new Date("2026-12-21T00:00"));
+    expect(days.map(item => item.symbols[0].id).sort()).toEqual(["2", "9"]);
+  });
+});

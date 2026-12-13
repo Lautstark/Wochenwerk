@@ -1077,3 +1077,43 @@ test("the calendar tells the browser chrome which scheme is in force, and the bo
   await expect(page.locator("#app")).toBeVisible();
   await expect(page.locator('meta[name="theme-color"]')).toHaveCount(0);
 });
+
+test("Feiertage: a Bundesland is chosen, the holidays stand in the week, and one day of them can go", async ({ page }) => {
+  /* Christmas week, so there is something to see. */
+  await at(page, "09:30", "2026-12-22");
+  await openCalendar(page);
+  let sheet = await openSettings(page);
+  await expect(headingOf(sheet, "Feiertage")).toContainText("aus");
+  const holidays = await panel(sheet, "Feiertage");
+  await holidays.getByLabel("Bundesland").click();
+  await holidays.getByRole("menuitemradio", { name: "Bayern" }).click();
+  await expect(headingOf(sheet, "Feiertage")).toContainText("an · Bayern");
+  /* One row per holiday, January to December, and what is off by default is off. */
+  const list = holidays.getByRole("list", { name: "Feiertage" });
+  await expect(list.getByRole("switch", { name: "Neujahr" })).toBeChecked();
+  await expect(list.getByRole("switch", { name: "Muttertag" })).not.toBeChecked();
+  await expect(list.getByRole("switch", { name: "Buß- und Bettag" })).toHaveCount(0);
+  await expect(list.getByText("Fr 25.12. und Sa 26.12.")).toBeVisible();
+  await list.getByRole("switch", { name: "Silvester" }).uncheck();
+  await expect(list.getByRole("switch", { name: "Silvester" })).not.toBeChecked();
+  await sheet.getByRole("button", { name: "Fertig" }).click();
+
+  await expect(inWeek(page, "Heiligabend")).toBeVisible();
+  await expect(inWeek(page, "Weihnachten")).toBeVisible();
+  await expect(inWeek(page, "Silvester")).toHaveCount(0);
+
+  /* A day of a Feiertag is an appointment, and deleting it asks only about it. */
+  await inWeek(page, "Heiligabend").click();
+  const day = page.getByRole("dialog", { name: "Heiligabend" });
+  await expect(day.getByText(/Änderungen hier gelten nur für diesen Tag/)).toBeVisible();
+  await day.getByRole("button", { name: "Löschen" }).click();
+  await page.getByRole("dialog", { name: "Termin löschen" }).getByRole("button", { name: "Löschen" }).click();
+  await expect(day).toBeHidden();
+  await expect(inWeek(page, "Heiligabend")).toHaveCount(0);
+  await expect(inWeek(page, "Weihnachten")).toBeVisible();
+
+  /* And it stays a setting of the calendar, not of this visit. */
+  await page.reload();
+  sheet = await openSettings(page);
+  await expect(headingOf(sheet, "Feiertage")).toContainText("an · Bayern");
+});
