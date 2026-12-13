@@ -161,7 +161,7 @@ test("without a picture the sheet refuses to save, and says why once asked", asy
   const sheet = await newAppointment(page);
   await titleOf(sheet).fill("Turnen");
   await withTimes(sheet, "10:00", "11:00");
-  const why = sheet.getByText("Noch ein Bild, sonst bleibt die Karte am Board leer.");
+  const why = sheet.getByText("Noch ein Bild, sonst bleibt der Termin am Board leer.");
   /* Nothing is wrong with a sheet still being filled in, so nothing says so yet. */
   await expect(why).toBeHidden();
   await sheet.getByRole("button", { name: "Fertig" }).click();

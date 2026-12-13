@@ -123,7 +123,7 @@
   });
 
   let named = $derived(draft.people.map(id => shown().people.find(person => person.id === id)?.name).filter(Boolean) as string[]);
-  let peopleState = $derived(named.length ? named.join(", ") + (draft.showPeople ? " · auf der Karte" : "") : "niemand");
+  let peopleState = $derived(named.length ? named.join(", ") + (draft.showPeople ? " · auf dem Board" : "") : "niemand");
 
   /* A choice with one card is not a choice, and one with none is empty. A fixed
      appointment with no picture is the same kind of empty — with one exception: an
@@ -135,7 +135,7 @@
   let bare = $derived(s.mode === "symbols" && !draft.symbols.length && !visiting);
   $effect(() => { s.canSave = !short && !bare; });
   let wantMore = $derived(bare
-    ? "Noch ein Bild, sonst bleibt die Karte am Board leer."
+    ? "Noch ein Bild, sonst bleibt der Termin am Board leer."
     : "Wähl mindestens zwei Karten.");
 
   /* The word the four timed sentences are built around. The board draws pictures
@@ -355,6 +355,6 @@
     {/if}
     <p class="notice bad" hidden={!s.tried || (!short && !bare)}>{wantMore}</p>
   </section>
-  <details class="more"><summary><span class="section">Wer ist dabei</span><span class="state">{peopleState}</span></summary><div class="stack fold"><TileGrid>{#each shown().people as person (person.id)}<Tile label={person.name} toggle active={draft.people.includes(person.id)} onclick={() => togglePerson(person.id)}><Face {person} /></Tile>{/each}</TileGrid>{#if !shown().people.length}<p class="small muted">Personen legst du in den Einstellungen an.</p>{/if}<label class="choice" hidden={!draft.people.length}><input type="checkbox" bind:checked={s.showPeople} /><span>Gesichter auf der Karte zeigen</span></label></div></details>
+  <details class="more"><summary><span class="section">Wer ist dabei</span><span class="state">{peopleState}</span></summary><div class="stack fold"><TileGrid>{#each shown().people as person (person.id)}<Tile label={person.name} toggle active={draft.people.includes(person.id)} onclick={() => togglePerson(person.id)}><Face {person} /></Tile>{/each}</TileGrid>{#if !shown().people.length}<p class="small muted">Personen legst du in den Einstellungen an.</p>{/if}<label class="choice" hidden={!draft.people.length}><input type="checkbox" bind:checked={s.showPeople} /><span>Gesichter auf dem Board zeigen</span></label></div></details>
   <details class="more" bind:open={s.foldOpen}><summary><span class="section">Ansage</span><span class="state">{saidState}</span></summary><div class="stack fold"><Sayings bind:this={sayings} {s} {word} {shape} /></div></details>
 </div>
