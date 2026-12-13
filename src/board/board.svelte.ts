@@ -5,6 +5,7 @@ import { allCards, put, week } from "../db.js";
 import { answered, asking, refused } from "../announce.js";
 import { announceAt, preview } from "../speech.js";
 import { assemble, pending, type Built } from "./layout.js";
+import { onWeather } from "../forecast.js";
 
 /* Held as moments rather than applied once, because the board redraws on the
    minute boundary and a refusal, a flare or a sentence may straddle one. */
@@ -70,6 +71,10 @@ export function wire(app: HTMLElement): void {
     setup.className = "setup";
     $effect(() => { setup.textContent = view.trouble; });
   });
+  /* The weather is asked for in the background of a draw, so its answer arrives
+     after the draw that asked. It is drawn the moment it is here rather than on
+     the next minute. */
+  onWeather(() => void redraw());
 }
 
 export async function draw(at: Date): Promise<void> {

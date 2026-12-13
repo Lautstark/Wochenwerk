@@ -10,6 +10,7 @@
   import type { AblageStatus } from "@lautstark/sicherung/ablage";
   import { standing } from "../announce.js";
   import { hearSample, prepare } from "../speech.js";
+  import { coarse, forgetWeather } from "../forecast.js";
   import { dayLabel, type Card, type Person } from "../model.js";
   import { adoptFolder, carriedOver, clearAll, countAll, exportAll, importAll, isBackup, removeCard, removePerson, saveAzure, saveSettings, saveVoice, settings, uuid, wipeReaches } from "../db.js";
   import { arasaac } from "@lautstark/bildquelle";
@@ -71,7 +72,7 @@
    */
   const unfolded = $state({
     aussehen: true, daten: false, symbole: false, stimme: false,
-    karten: false, personen: false,
+    karten: false, personen: false, wetter: false,
   });
 
   /* localStorage, like the three siblings: the scheme has to be readable before
@@ -424,9 +425,53 @@
     if (many) say(`${many} ${many === 1 ? "Eintrag" : "Einträge"} aus diesem Browser in den Ordner übernommen.`);
   }
 
+  /**
+   * Wetter: off until somebody switches it on and gives a place.
+   *
+   * No Geolocation: a browser asking where it stands is a permission prompt and
+   * an exact position, and what the weather needs is a town. So the place is
+   * typed, as a latitude and a longitude, and kept at one decimal — about ten
+   * kilometres, which is a town and not a street. A postcode would have been
+   * friendlier to type, and it would have needed a third service to turn it into
+   * a place; Open-Meteo is asked in coordinates.
+   *
+   * The switch is whether a place is stored. Switching it off removes the place,
+   * so nothing about where the household lives stays behind in the record.
+   */
+  let place = $state<{ lat: number; lon: number } | undefined>(undefined);
+  let weatherOn = $state(false);
+  let latText = $state(""), lonText = $state("");
+  const decimal = (value: number) => String(value).replace(".", ",");
+  const degreesOf = (text: string) => {
+    const value = Number(text.trim().replace(",", "."));
+    return text.trim() && Number.isFinite(value) ? value : undefined;
+  };
+  async function readWeather() {
+    place = (await settings()).weather;
+    weatherOn = !!place;
+    latText = place ? decimal(place.lat) : "";
+    lonText = place ? decimal(place.lon) : "";
+  }
+  async function keepWeather() {
+    const lat = degreesOf(latText), lon = degreesOf(lonText);
+    if (lat === undefined || lon === undefined || Math.abs(lat) > 90 || Math.abs(lon) > 180)
+      return say("Breite und Länge als Zahlen eintippen, zum Beispiel 51,2 und 10,4.");
+    await run(() => saveSettings({ weather: { lat: coarse(lat), lon: coarse(lon) } }), "Das Board zeigt jetzt das Wetter von heute.");
+    forgetWeather();
+    await readWeather();
+  }
+  async function switchWeather(on: boolean) {
+    weatherOn = on;
+    if (on || !place) return;
+    await run(() => saveSettings({ weather: undefined }), "Das Board zeigt kein Wetter mehr.");
+    forgetWeather();
+    await readWeather();
+  }
+
   void readAzure();
   void readVoices();
   void readTelling();
+  void readWeather();
 </script>
 
 <!--
@@ -480,5 +525,6 @@
   probe={probeAzure} save={keepAzure} forget={forgetAzure}
   words={AZURE_WORDS} announce={say}
   ><p>Kostet etwas und braucht ein Konto bei Microsoft. Die Wörter gehen von diesem Browser direkt an Microsoft; der Schlüssel bleibt hier und gilt für den ganzen Kalender.</p></AzureConnection><p class="small faint">Eine Stimme für den ganzen Kalender — nicht je Termin oder Karte.</p></Panel>
+<Panel section="Wetter" state={place ? `an · ${decimal(place.lat)}, ${decimal(place.lon)}` : "aus"} class="panel__body" bind:open={unfolded.wetter}><label class="choice"><input type="checkbox" checked={weatherOn} onchange={event => void switchWeather(event.currentTarget.checked)} /><span>Wetter auf dem Board zeigen und ansagen</span></label>{#if weatherOn}<label class="field-row"><span class="lbl">Breite</span><input class="field" type="text" inputmode="decimal" autocomplete="off" placeholder="z. B. 51,2" bind:value={latText} /></label><label class="field-row"><span class="lbl">Länge</span><input class="field" type="text" inputmode="decimal" autocomplete="off" placeholder="z. B. 10,4" bind:value={lonText} /></label><button class="btn sm" type="button" onclick={() => void keepWeather()}>Ort speichern</button>{/if}<p class="small faint">Oben über heute stehen dann ein Wetterbild und die Temperatur, und die Ansage sagt kurz, wie es draußen ist und ob es später anders wird. Dafür fragt dieser Browser etwa einmal in der Stunde bei <a href="https://open-meteo.com/" target="_blank" rel="noreferrer noopener">Open-Meteo.com</a> nach, einem freien Wetterdienst aus der Schweiz, dessen Daten unter CC BY 4.0 stehen. Hinaus gehen dabei deine IP-Adresse und der Ort auf eine Stelle nach dem Komma, also auf etwa zehn Kilometer. Termine, Namen und Sätze gehen nicht hinaus. Gilt in diesem Browser, also dort einschalten, wo das Board läuft.</p></Panel>
 <Panel section="Karten" state={`${cardList.length} ${cardList.length === 1 ? "Karte" : "Karten"}`} class="panel__body" bind:open={unfolded.karten}>{#if editingCard}<CardEditor card={editingCard} done={async () => { editingCard = null; await load(); moved(); }} />{:else}<p class="small muted">Karten sind das, was zur Wahl steht: ein Bild mit NFC-Tag, das du hinlegst.</p><div class="rows">{#each cardList as card}<Row title={card.name}>{#snippet lead()}<Picture symbol={card.symbol} name={card.name} />{/snippet}{#snippet state()}{#if card.nfc}<code class="nfc">{card.nfc}</code>{:else}<span class="row__state small muted">keine Nummer</span>{/if}{/snippet}{#snippet actions()}<Overflow label="Mehr" anchor={false} class="btn icon quiet" build={add => { add("Bearbeiten", () => { editingCard = card; }); add("Entfernen", () => void eraseCard(card), { danger: true }); }} />{/snippet}</Row>{/each}</div>{#if !cardList.length}<p class="empty">noch keine</p>{/if}<button class="btn sm" type="button" onclick={() => { editingCard = { id: uuid(), name: "", updatedAt: 0 }; }}>＋ Neue Karte</button>{/if}</Panel>
 <Panel section="Personen" state={`${people.length} ${people.length === 1 ? "Person" : "Personen"}`} class="panel__body" bind:open={unfolded.personen}>{#if editingPerson}<PersonEditor person={editingPerson} done={async () => { editingPerson = null; await load(); moved(); }} />{:else}<div class="rows">{#each people as person}<Row title={person.name} state={person.birthday ? `Geburtstag ${dayLabel(person.birthday)}` : "kein Geburtstag"}>{#snippet lead()}<Face {person} />{/snippet}{#snippet actions()}<Overflow label="Mehr" anchor={false} class="btn icon quiet" build={add => { add("Bearbeiten", () => { editingPerson = person; }); add("Entfernen", () => void erasePerson(person), { danger: true }); }} />{/snippet}</Row>{/each}</div>{#if !people.length}<p class="empty">noch niemand</p>{/if}<button class="btn sm" type="button" onclick={() => { editingPerson = { id: uuid(), name: "", initials: "", tone: "", updatedAt: 0 }; }}>＋ Neue Person</button>{/if}</Panel>

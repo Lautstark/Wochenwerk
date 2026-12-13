@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import type { Series } from "../src/model.js";
-import { at, bars, board, card, cards, column, offline, openBoard, person, screen, symbol, spoken, stubScreen, stubSpeech, timed, tray, VOICE, WEEK, wholeDay, type Seed } from "./seed.js";
+import { at, bars, board, card, cards, column, offline, openBoard, person, screen, seed, symbol, spoken, stubScreen, stubSpeech, timed, tray, VOICE, WEEK, wholeDay, type Seed } from "./seed.js";
 
 /*
  * The board, as a child sees it and a parent hears it.
@@ -404,4 +404,78 @@ test("a first load that lost its bundle tries again by itself, and the board arr
   await page.goto("/");
   await expect(page.getByText("Diese Woche ist noch nichts geplant.")).toBeVisible({ timeout: 15_000 });
   expect(refused).toBe(2);
+});
+
+/* ## The weather */
+
+/* Open-Meteo answered here, never asked: a wet morning that clears up at noon,
+   for whatever day the board asks about. Only today's hours are invented, and
+   no place in them is anybody's. */
+async function openMeteo(page: Page): Promise<string[]> {
+  const asked: string[] = [];
+  /* After `offline`, so that it is asked first: Playwright tries routes in reverse
+     order of registration. `openBoard` would register `offline` again, after this,
+     so the weather tests open the board by hand. */
+  await offline(page);
+  await page.route("https://api.open-meteo.com/v1/forecast?**", route => {
+    const url = new URL(route.request().url());
+    asked.push(url.search);
+    const date = url.searchParams.get("start_date")!;
+    /* The page runs in Europe/Berlin and its clock stands in September, so local
+       midnight is summer time. Epoch seconds, as the request asks for. */
+    const midnight = Date.parse(`${date}T00:00:00+02:00`) / 1000;
+    const hours = Array.from({ length: 24 }, (_, h) => h);
+    return route.fulfill({ json: { hourly: {
+      time: hours.map(h => midnight + h * 3600),
+      temperature_2m: hours.map(() => 14.4),
+      weather_code: hours.map(h => (h <= 10 ? 61 : h >= 18 ? 0 : 2)),
+      is_day: hours.map(h => (h >= 18 ? 0 : 1)),
+    } } });
+  });
+  return asked;
+}
+
+async function openWith(page: Page, data: Seed): Promise<void> {
+  await page.goto("/");
+  await expect(page.getByText("Diese Woche ist noch nichts geplant.")).toBeVisible();
+  await seed(page, data);
+  await page.reload();
+  await expect(board(page).getByText("DI", { exact: true })).toBeVisible();
+}
+
+test("with the weather switched on, today's head carries it and the announcement says it after the day", async ({ page }) => {
+  const asked = await openMeteo(page);
+  await openWith(page, { ...week(), settings: { voice: VOICE, weather: { lat: 51.2, lon: 10.4 } } });
+  const mark = column(page, "DI").locator("header .weather");
+  await expect(mark).toHaveAttribute("data-sky", "regen");
+  await expect(mark).toContainText("14°");
+  /* Only today: the other six days carry no weather. */
+  await expect(board(page).locator(".weather")).toHaveCount(1);
+  expect(asked.some(query => query.includes("latitude=51.2") && query.includes("longitude=10.4"))).toBe(true);
+  await page.keyboard.press("Space");
+  await expect.poll(() => spoken(page)).toEqual([
+    "Es ist Dienstagmorgen.",
+    "Draußen regnet es, und später scheint die Sonne.",
+    "Jetzt ist Kindergarten.",
+    "Danach kommt Turnen.",
+  ]);
+});
+
+test("without a place the board shows no weather and asks nobody for one", async ({ page }) => {
+  const asked = await openMeteo(page);
+  await openWith(page, week());
+  await expect(column(page, "DI")).toContainText("09:30");
+  await expect(board(page).locator(".weather")).toHaveCount(0);
+  await page.keyboard.press("Space");
+  await expect.poll(() => spoken(page)).toHaveLength(3);
+  expect(asked).toEqual([]);
+});
+
+test("where Open-Meteo cannot be reached the board shows nothing rather than an old answer", async ({ page }) => {
+  /* `offline` refuses every other host, Open-Meteo included. */
+  await openBoard(page, { ...week(), settings: { voice: VOICE, weather: { lat: 51.2, lon: 10.4 } } });
+  await expect(column(page, "DI")).toContainText("09:30");
+  await expect(board(page).locator(".weather")).toHaveCount(0);
+  await page.keyboard.press("Space");
+  await expect.poll(() => spoken(page)).toEqual(["Es ist Dienstagmorgen.", "Jetzt ist Kindergarten.", "Danach kommt Turnen."]);
 });

@@ -605,6 +605,29 @@ test("the chosen voice is remembered across a reload", async ({ page }) => {
   await expect(again.getByRole("radio", { name: /Testa/ })).toBeChecked();
 });
 
+test("the weather is off until it is switched on with a place, and the place is kept coarse", async ({ page }) => {
+  await openCalendar(page);
+  let sheet = await openSettings(page);
+  await expect(headingOf(sheet, "Wetter")).toContainText("aus");
+  const weather = await panel(sheet, "Wetter");
+  await weather.getByRole("checkbox", { name: /Wetter auf dem Board/ }).check();
+  await weather.getByRole("textbox", { name: "Breite" }).fill("51,234");
+  await weather.getByRole("textbox", { name: "Länge" }).fill("10,449");
+  await weather.getByRole("button", { name: "Ort speichern" }).click();
+  /* One decimal and no more: about ten kilometres, a town and not a street. */
+  await expect(headingOf(sheet, "Wetter")).toContainText("an · 51,2, 10,4");
+
+  await page.reload();
+  sheet = await openSettings(page);
+  await expect(headingOf(sheet, "Wetter")).toContainText("an · 51,2, 10,4");
+  const again = await panel(sheet, "Wetter");
+  await again.getByRole("checkbox", { name: /Wetter auf dem Board/ }).uncheck();
+  await expect(headingOf(sheet, "Wetter")).toContainText("aus");
+  await page.reload();
+  sheet = await openSettings(page);
+  await expect(headingOf(sheet, "Wetter")).toContainText("aus");
+});
+
 test("Azure is a box under the voices: not connected, and one button to connect", async ({ page }) => {
   /* stimmquelle's AzureConnection, in place of the „Sprachdienst" panel since
      2026-10-31. Connecting itself needs Microsoft; what this calendar owes is

@@ -482,4 +482,8 @@ export type Settings = {
       folder can be read, ARASAAC otherwise — what it was before there was a
       choice. See `sourceInUse` in symbols.ts. */
   symbolSource?: "arasaac" | "metacom";
+  /** Where the weather is asked for, rounded to a tenth of a degree. Its presence
+      is the switch: absent, the board shows no weather and nothing is asked of
+      anybody. See `forecast.ts`. */
+  weather?: { lat: number; lon: number };
 };

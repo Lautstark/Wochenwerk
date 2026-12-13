@@ -18,7 +18,7 @@ An appointment may have zero or more people assigned. People are not shown by de
 
 ## Child board
 
-The board is designed for children aged two to six and viewed from across a room. It uses licensed METACOM symbols with as little text as possible. The week remains visible as seven uninterrupted day columns. The current day is wider and clearer; other days are muted but still legible. The current date and a small current time appear in the current-day header.
+The board is designed for children aged two to six and viewed from across a room. It uses licensed METACOM symbols with as little text as possible. The week remains visible as seven uninterrupted day columns. The current day is wider and clearer; other days are muted but still legible. The current date and a small current time appear in the current-day header, and — where the parents switched it on and gave a coarse place — today's weather as one drawn mark and the temperature.
 
 Each day is a solid field of its weekday colour, and each appointment is a light card on that field. The gap between two cards is day colour, so appointments are always countable and never fuse into one surface. Card height carries duration exactly; one grid step is the smallest card.
 

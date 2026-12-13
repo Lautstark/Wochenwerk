@@ -95,7 +95,8 @@ opens every press, *now* still follows it, *next* still comes last. A household
 with one child never hears the fourth sentence at all, and one with two hears it
 on the afternoons when there are two places to be.
 
-**Day → now → next**, and a fourth after them where the household is going
+**Day → now → next**, with the weather riding along behind the day where the
+household switched it on, and a fourth after them where the household is going
 away. With one exception, which outranks all of it:
 
 > **When a choice is open and running, the announcement is only the choice.**
@@ -116,6 +117,51 @@ facts cost one line.
 | somebody's birthday | *Es ist Dienstagmorgen. Heute ist der Geburtstag von Mia. Mia wird vier Jahre alt.* |
 | a guest | *Es ist Dienstagmorgen, und Oma kommt.* |
 | a day fact with something of its own to say | *Es ist Dienstagmorgen. Heute fahren wir ins Saarland.* |
+
+**Weather** — one sentence, straight after the day, and only where the household
+switched it on in the settings and gave a place. It is about the day rather than
+about any appointment, so it sits with the day sentence and not in the *now*
+slot; and like everything else it gives way to an open choice.
+
+| when | said |
+| --- | --- |
+| something falls, or the sun shines | *Draußen schneit es.* — *regnet es*, *gewittert es*, *scheint die Sonne* |
+| … and the rest of the day turns | *Draußen schneit es, und später scheint die Sonne.* — *später regnet es*, *schneit es*, *gewittert es*, *wird es grau*, *hört es auf* |
+| … and nothing turns, but it is cold, warm or hot | *Draußen scheint die Sonne, und es ist kalt.* |
+| only grey or dark, and cold, warm or hot | *Draußen ist es kalt.* — and *…, und später regnet es* where it turns |
+| only grey, and mild | *Draußen ist es grau.* |
+| dark, and something turns | *Draußen ist es dunkel, und später scheint die Sonne.* |
+| dark, and nothing turns | nothing — the dark is not weather |
+| switched off, offline, or the answer older than three hours | nothing |
+
+**One sentence, two clauses at most, and a handful of weathers.** Sun, grey, rain,
+snow, a thunderstorm, and the dark: that is what a two-year-old has words for.
+Drizzle, sleet and hail are rain at this age. What the forecast knows beyond that is thrown away on
+purpose — a sentence about wind speed is a sentence nobody in the room asked for.
+
+**What opens it is ranked.** Something falling, or the sun, is what a child sees
+from the window, so it comes first. Where the sky is only grey or dark the cold is
+the more useful thing — it decides the coat — and the grey is said only where
+there is nothing else. The second clause is what the rest of the day does, where it
+changes; failing that, the cold behind a sky that was said first.
+
+**The temperature is drawn and never said.** *Minus ein Grad* is a number, and the
+ban on numbers has no exception for weather. Out loud it is *kalt* (five degrees
+and below), *warm* (from twenty), *heiß* (from twenty-seven), and in between it is
+nothing: a mild day is not news.
+
+**Later is from two hours on until eight in the evening, and only where it
+changes.** The next hour is now, as far as a child is concerned; past eight the
+board has stopped talking about the day. Two wet hours make a wet afternoon — rain
+is what a child is told about first — and where it rains now and will not later,
+*später hört es auf* is the whole of the news. Grey arriving after dark is not said:
+it is the morning coming, and it would be said on every winter morning there is.
+
+**An old answer is no answer.** The weather is asked for at most once an hour and
+held; where the last answer is older than three hours, or never came, the sentence
+is left out and the mark is not drawn. A sun announced over a rainy afternoon is a
+board that lies, and it lies in front of the child. Nothing waits on the network at
+the press: what is said is what is held.
 
 **Now** — what the board draws as the lifted card.
 
@@ -449,9 +495,13 @@ is *played* as a frame and a word: one clip after the other, in the order
 `announce` returns them. `Utterance.parts` is that order and `Utterance.text` is
 how the same thing reads.
 
-**Seventy-two clips exist before anything is planned**, and `vocabulary()` is
+**Ninety-six clips exist before anything is planned**, and `vocabulary()` is
 the list: every frame, the twenty-eight weekday-and-daypart words — one clip each
-so that no seam ever falls inside a word — and the twelve ages. That list is what a recorder
+so that no seam ever falls inside a word — the twelve ages, and eighteen weather
+clauses. Those are whole clauses, nine that open the sentence (*Draußen scheint
+die Sonne*, *Draußen ist es kalt*, …) and nine that follow its *und* (*später
+regnet es*, *es ist kalt*, …): an opening clause carries *Draußen* and a capital and
+a following one does not, so they are recorded apart. That list is what a recorder
 walks. A frame written anywhere but in `FRAMES` would be a clip nobody was asked
 to record — silence on the board, and nothing else to notice it — so a test
 plays a whole day and fails on any fixed part that is not in the vocabulary.
@@ -473,8 +523,8 @@ changes, because it hands out both.
 **Rendered when planned, played when pressed, and only ever once.** Saving an
 appointment or a card renders every sentence that record can turn up in —
 `couldSay`, the same list the fold offers to play — and choosing a voice renders
-the ones that belong to no record: the day in its twenty-eight forms, and the
-ones about nothing happening. Planning is a moment somebody is already waiting
+the ones that belong to no record: the day in its twenty-eight forms, the ones
+about nothing happening, and every weather sentence there is. Planning is a moment somebody is already waiting
 through; a child pressing a key is not.
 
 What guarantees the quiet, though, is the cache rather than the timing: a
@@ -511,7 +561,7 @@ mehr geplant* is about none — and the board follows that from one sentence to 
 next: the day, then the running card, then the one that is coming. The day sentence
 is about the birthday where there is one, otherwise the day fact it says or the
 guest it names, and about nothing where it says only *Es ist Dienstagmorgen*.
-*Bald fahren wir weg* is about the stretch away, where this week holds it. A card still lit under the following sentence would point at the wrong
+*Bald fahren wir weg* is about the stretch away, where this week holds it. The weather sentence is about the weather mark in today's head, which grows while it is said. A card still lit under the following sentence would point at the wrong
 thing, which is worse than pointing at nothing.
 
 That is also what makes two *now* sentences readable rather than confusing. Two

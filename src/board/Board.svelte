@@ -5,8 +5,10 @@
      string on every minute. */
   import { allDay, bornOn, dayLabel, drawnSymbols, iso, undecided, weekdays, type Appointment, type SymbolRef } from "../model.js";
   import { pictureFor } from "../symbols.js";
-  import { crown, dayparts, place, pos, reached, type Built } from "./layout.js";
+  import { crown, dayparts, place, pos, reached, skies, type Built } from "./layout.js";
   import { saum } from "./saum.js";
+  import { degrees } from "../weather.js";
+  import { WEATHER } from "../announce.js";
   import { askedLasts, flareLasts, view } from "./board.svelte.js";
 
   let built = $derived(view.built);
@@ -114,8 +116,8 @@
         {@const own = b.appointments.filter(appointment => appointment.date === date)}
         {@const today = index === b.todayIndex}
         {@const headLit = own.some(item => allDay(item) && b.birthday(item) && item.id === view.lit)}
-        <section class="day day-{index + 1} {today ? "today" : index < b.todayIndex ? "gone" : "ahead"}{liftedDays.has(date) ? " lifted" : ""}{headLit ? " head-lit" : ""}" data-date={date} style={today ? `--now:${reached(b.now)}` : undefined}>
-          <header><span class="name"><b>{weekdays[index]}</b><time>{dayLabel(date)}</time>{#if today}<small>{b.now}</small>{/if}</span><span class="marks">{#each own.filter(item => allDay(item) && b.birthday(item)) as appointment}{@const first = drawnSymbols(appointment, b.cards)[0]}{#if first || appointment.people.length}<span class="pill{view.lit === appointment.id ? " saying" : ""}">{#if first}<span class="badge">{@render picture(b, first)}</span>{/if}{#if appointment.people.length}{@render faces(b, appointment.people, date)}{/if}</span>{/if}{/each}</span></header>
+        <section class="day day-{index + 1} {today ? "today" : index < b.todayIndex ? "gone" : "ahead"}{liftedDays.has(date) ? " lifted" : ""}{headLit ? " head-lit" : ""}{today && view.lit === WEATHER ? " weather-lit" : ""}" data-date={date} style={today ? `--now:${reached(b.now)}` : undefined}>
+          <header><span class="name"><b>{weekdays[index]}</b><time>{dayLabel(date)}</time>{#if today}<small>{b.now}</small>{/if}</span>{#if today && b.weather}<span class="weather{view.lit === WEATHER ? " saying" : ""}" data-sky={b.weather.sky}>{@html skies[b.weather.sky]}<span class="degrees">{degrees(b.weather.temperature)}</span></span>{/if}<span class="marks">{#each own.filter(item => allDay(item) && b.birthday(item)) as appointment}{@const first = drawnSymbols(appointment, b.cards)[0]}{#if first || appointment.people.length}<span class="pill{view.lit === appointment.id ? " saying" : ""}">{#if first}<span class="badge">{@render picture(b, first)}</span>{/if}{#if appointment.people.length}{@render faces(b, appointment.people, date)}{/if}</span>{/if}{/each}</span></header>
           <div class="calendar"><div class="track">{#each place(own.filter(appointment => !allDay(appointment))) as placed (placed.appointment.id)}{@render card(b, placed)}{/each}</div></div>
         </section>
       {/each}

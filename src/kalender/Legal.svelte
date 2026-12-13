@@ -34,8 +34,10 @@
    * lautstark.tech when the address ends in `?sammlung=`; wochenwerk has no such
    * link and no such fetch, so that paragraph is absent too.
    *
-   * Two things are here that no sibling has: the cookie, which this product is
-   * the only one that can set, and the card reader's bridge on localhost.
+   * Three things are here that no sibling has: the cookie, which this product is
+   * the only one that can set, the card reader's bridge on localhost, and the
+   * weather request to Open-Meteo (forecast.ts), which is off until a household
+   * switches it on and gives a place.
    *
    * ## Where the words are copied and where they are written
    *
@@ -77,9 +79,11 @@
       <p>Wochenwerk ist ein Wochenplan für zu Hause. Du trägst im Kalender ein, was ansteht. Daneben steht ein Board mit Bildern, und wer eine Karte in den Leser legt, bekommt gesagt, was als Nächstes kommt.</p>
       <p>Ich habe es für meine eigene Familie gebaut. Es liegt hier, weil es anderen vielleicht auch nützt.</p>
       <h3>Was den Rechner verlässt</h3>
-      <p>Deine Termine, deine Karten und deine Personen bleiben in diesem Browser oder in dem Ordner, den du selbst gewählt hast. Hinaus geht nur dreierlei: das Suchwort, wenn du ein Symbol bei ARASAAC suchst, der einmalige Download einer Stimme, und, nur mit deinem eigenen Schlüssel, der Satz an Azure. Im Datenschutz steht zu jedem davon, wohin genau.</p>
+      <p>Deine Termine, deine Karten und deine Personen bleiben in diesem Browser oder in dem Ordner, den du selbst gewählt hast. Hinaus geht nur viererlei: das Suchwort, wenn du ein Symbol bei ARASAAC suchst, der einmalige Download einer Stimme, nur mit deinem eigenen Schlüssel der Satz an Azure, und, nur wenn du das Wetter einschaltest, ein ungefährer Ort an Open-Meteo. Im Datenschutz steht zu jedem davon, wohin genau.</p>
       <h3>Symbole</h3>
       <p>Die Piktogramme kommen von <a href="https://arasaac.org" target="_blank" rel="noreferrer noopener">ARASAAC</a> und stehen unter CC BY-NC-SA. Material daraus darf nicht kommerziell verwertet werden. METACOM ist lizenzpflichtig. Wochenwerk liefert keine METACOM-Symbole mit, sondern liest deinen eigenen, lizenzierten Ordner.</p>
+      <h3>Wetter</h3>
+      <p>Schaltest du das Wetter ein, kommen die Daten von <a href="https://open-meteo.com/" target="_blank" rel="noreferrer noopener">Open-Meteo.com</a> und stehen unter <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer noopener">CC BY 4.0</a>. Wochenwerk liest daraus nur, ob die Sonne scheint, es grau ist, regnet, schneit oder gewittert, und die Temperatur. Den Rest lässt es weg.</p>
       <h3>Stimmen</h3>
       <p>Die mitgelieferten Stimmen sind Piper-Modelle und rechnen im Browser. Welche davon weitergegeben werden dürfen, entscheidet <a href="https://github.com/Lautstark/stimmquelle" target="_blank" rel="noreferrer noopener">stimmquelle</a>, damit keine Stimme mit unklarer Lizenz auf einem Gerät landet. Die Stimmen deines Geräts stehen auch zur Wahl. Trägst du einen eigenen Azure-Schlüssel ein, kommen die von Microsoft dazu.</p>
       <h3>Quellcode und Schwesterprojekte</h3>
@@ -119,19 +123,21 @@
       <p>Du kannst auch eine Stimme wählen, die dein Browser mitbringt. Manche davon rechnen nicht auf dem Gerät, sondern beim Hersteller des Browsers. Dann geht der zu sprechende Satz dorthin, und dafür ist dieser Hersteller dir gegenüber verantwortlich. Die Liste sagt bei jeder Stimme dazu, wenn sie das Netz braucht.</p>
       <h3>Azure Speech, nur mit eigenem Schlüssel</h3>
       <p>Trägst du einen eigenen Azure-Schlüssel ein, geht der zu sprechende Satz von deinem Browser direkt an Microsofts Sprachdienst und kommt als Ton zurück. Das ist dein Vertragsverhältnis mit Microsoft, als Inhaberin oder Inhaber des Kontos. Rechtsgrundlage hier ist deine Einwilligung nach Art. 6 Abs. 1 lit. a DSGVO, die du durch Entfernen des Schlüssels jederzeit widerrufen kannst. Der Schlüssel selbst bleibt in diesem Browser und wird an niemanden sonst übertragen. Ab Werk ist das aus.</p>
+      <h3>Wetter von Open-Meteo, nur wenn du es einschaltest</h3>
+      <p>Schaltest du in den Einstellungen das Wetter ein, fragt dein Browser etwa einmal in der Stunde bei <a href="https://open-meteo.com/" target="_blank" rel="noreferrer noopener">open-meteo.com</a> nach dem Wetter von heute (OpenMeteo GmbH, Hintere Schilligmatte 6, 6463 Bürglen, Schweiz). Übertragen werden dabei deine IP-Adresse, die Zeitzone deines Browsers und der Ort, den du eingetragen hast, gerundet auf eine Stelle nach dem Komma. Das sind etwa zehn Kilometer. Termine, Namen und Sätze werden nicht übertragen. Open-Meteo ist dafür selbst verantwortlich. Nach eigener Angabe speichert es Server-Logs, in denen auch der Ort stehen kann, löscht sie nach 90 Tagen und gibt sie an niemanden weiter. Seine Server stehen nach eigener Angabe in Europa und Nordamerika, welcher deine Anfrage beantwortet, sagt es nicht. Mehr dazu in der <a href="https://open-meteo.com/en/terms#privacy" target="_blank" rel="noreferrer noopener">Datenschutzerklärung von Open-Meteo</a>. Die Antwort bleibt im Browser, solange die Seite offen ist, und wird nach wenigen Stunden nicht mehr gezeigt. Rechtsgrundlage ist deine Einwilligung nach Art. 6 Abs. 1 lit. a DSGVO, die du mit dem Einschalten gibst und mit dem Ausschalten widerrufst. Dann wird auch der Ort gelöscht. Ab Werk ist das aus.</p>
       <h3>Der Ordner, in dem der Kalender liegt</h3>
       <p>Du kannst einen Ordner wählen, in dem die Termine liegen sollen, damit mehrere Geräte im Haushalt denselben Kalender sehen. Dieser Ordner ist deiner. Ich erfahre nicht, welcher es ist, und nichts daraus geht an mich. Liegt er in einem Dienst, der ihn mit der Cloud abgleicht, gilt für seinen Inhalt das, was dieser Dienst sagt. Dasselbe gilt für den Ordner, in den die Sicherungskopie geschrieben wird.</p>
       <h3>Der Kartenleser am Board</h3>
       <p>Steckt ein Kartenleser am Rechner, fragt das Board einen kleinen Dienst auf demselben Rechner, welche Karte gerade im Leser liegt. Diese Verbindung geht an localhost und nie ins Internet. Der Kalender fragt ihn gar nicht.</p>
       <h3>Speicherung auf deinem Gerät</h3>
-      <p>Deine Termine, Serien, Karten, Personen, Einstellungen, ein eingetragener Azure-Schlüssel, die bereits gesprochenen Ansagen und die zwischengespeicherten ARASAAC-Symbole liegen in der lokalen Datenbank deines Browsers (IndexedDB). Geladene Stimmmodelle liegen im privaten Dateispeicher des Browsers (OPFS), deine Wahl für Hell oder Dunkel in localStorage. Alles davon bleibt dort, bis du es löschst, unter „Einstellungen → Alle Daten löschen“ oder über die Browserfunktion zum Löschen von Websitedaten. Diese Speicherung ist für die von dir ausdrücklich gewünschte Funktion unbedingt erforderlich und daher nach § 25 Abs. 2 Nr. 2 TDDDG einwilligungsfrei.</p>
+      <p>Deine Termine, Serien, Karten, Personen, Einstellungen, ein eingetragener Azure-Schlüssel, ein eingetragener Ort für das Wetter, die bereits gesprochenen Ansagen und die zwischengespeicherten ARASAAC-Symbole liegen in der lokalen Datenbank deines Browsers (IndexedDB). Geladene Stimmmodelle liegen im privaten Dateispeicher des Browsers (OPFS), deine Wahl für Hell oder Dunkel in localStorage. Alles davon bleibt dort, bis du es löschst, unter „Einstellungen → Alle Daten löschen“ oder über die Browserfunktion zum Löschen von Websitedaten. Diese Speicherung ist für die von dir ausdrücklich gewünschte Funktion unbedingt erforderlich und daher nach § 25 Abs. 2 Nr. 2 TDDDG einwilligungsfrei.</p>
       <h3>Ein Cookie, und nur wenn du es einschaltest</h3>
       <p>Neben dem Ordner, den du gewählt hast, steht ein Schalter. Schaltest du ihn ein, legt Wochenwerk ein Cookie namens „lautstark-ordner“ an. Darin stehen zwei Dinge: der Name des Ordners und der Name des Programms. Es ist dafür da, dass die anderen Lautstark-Programme auf diesem Gerät denselben Ordner vorschlagen können, statt noch einmal danach zu fragen. Rechtsgrundlage ist deine Einwilligung nach Art. 6 Abs. 1 lit. a DSGVO und § 25 Abs. 1 TDDDG. Schaltest du den Schalter wieder aus, wird das Cookie gelöscht. Ein Banner gibt es deshalb trotzdem nicht: alles andere ist unbedingt erforderlich, und dieses eine schaltest du selbst ein, an der Stelle, an der du weißt, was es bedeutet.</p>
       <h3>Was nicht stattfindet</h3>
-      <p>Keine Analyse- oder Trackingdienste, keine Werbenetzwerke, keine Social-Media-Plugins, keine Schriftarten von fremden Servern, keine Weitergabe von Daten an Dritte, keine automatisierte Entscheidungsfindung oder Profilbildung.</p>
+      <p>Keine Analyse- oder Trackingdienste, keine Werbenetzwerke, keine Social-Media-Plugins, keine Schriftarten von fremden Servern, keine Weitergabe deiner Termine, Karten oder Personen an Dritte, keine automatisierte Entscheidungsfindung oder Profilbildung.</p>
       <h3>Deine Rechte</h3>
       <p>Dir stehen die Rechte auf Auskunft (Art. 15), Berichtigung (Art. 16), Löschung (Art. 17), Einschränkung der Verarbeitung (Art. 18), Datenübertragbarkeit (Art. 20) und Widerspruch (Art. 21 DSGVO) zu. Da mir keine personenbezogenen Daten von dir vorliegen, wird eine Auskunft in der Regel ergebnislos bleiben. Beschweren kannst du dich bei jeder Aufsichtsbehörde, für mich zuständig ist der Hamburgische Beauftragte für Datenschutz und Informationsfreiheit.</p>
-      <p class="stand">Stand: September 2026</p>
+      <p class="stand">Stand: Dezember 2026</p>
     {/if}
   {/snippet}
 </Legal>

@@ -1,5 +1,6 @@
 import { allDay, board, bornOn, cardSays, dayFact, daypartTimes, iso, minute, notAtHome, reading, snapped, spokenName, undecided,
   type Appointment, type Card, type Moment, type Person } from "./model.js";
+import { wet, type Feel, type Later, type Sky, type Weather } from "./weather.js";
 
 /* The week, one moment, and what is said out loud about it. See docs/speech.md
    for the catalogue and for why none of it carries a clock time or a date.
@@ -105,6 +106,38 @@ const FRAMES = {
   look: "Jetzt darfst du aussuchen. Schau, welche Karten daliegen. Was möchtest du tun?",
 } as const;
 
+/* The weather, as whole clauses: each one a clip, so no seam falls inside one and
+   none needs a word of the household's. Two sets, because a clause opens the
+   sentence or follows its *und*, and the two are recorded differently — the
+   first carries *Draußen* and a capital, the second does not.
+
+   What is never here is a number. The board draws the temperature; out loud it
+   is *kalt*, *warm* or *heiß*, and in between it is nothing. See docs/speech.md. */
+const OUTSIDE: Record<Sky | Feel, string> = {
+  sonne: "Draußen scheint die Sonne",
+  wolken: "Draußen ist es grau",
+  regen: "Draußen regnet es",
+  schnee: "Draußen schneit es",
+  gewitter: "Draußen gewittert es",
+  nacht: "Draußen ist es dunkel",
+  kalt: "Draußen ist es kalt",
+  warm: "Draußen ist es warm",
+  heiß: "Draußen ist es heiß",
+};
+const THEN: Record<Later | Feel, string> = {
+  sonne: "später scheint die Sonne",
+  wolken: "später wird es grau",
+  regen: "später regnet es",
+  schnee: "später schneit es",
+  gewitter: "später gewittert es",
+  trocken: "später hört es auf",
+  kalt: "es ist kalt",
+  warm: "es ist warm",
+  heiß: "es ist heiß",
+};
+/** What the board lights while the weather is said: the mark in today's head. */
+export const WEATHER = "wetter";
+
 const WEEKDAYS = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"];
 /* They compound onto the weekday — Dienstagmorgen, Dienstagabend — so the day and
    the daypart cost one clip rather than two, and no seam falls inside a word. */
@@ -121,7 +154,8 @@ const DAYS = WEEKDAYS.flatMap(day => DAYPARTS.map(part => `${day}${part}`));
 const DAYPART_WHEN = ["morgens", "mittags", "nachmittags", "abends"];
 const AGES = ["", "eins", "zwei", "drei", "vier", "fünf", "sechs", "sieben", "acht", "neun", "zehn", "elf", "zwölf"];
 /** Every clip that is not a household word: what has to be recorded up front. */
-export const vocabulary = (): string[] => [...DAYS, ...AGES.filter(Boolean), ...Object.values(FRAMES)];
+export const vocabulary = (): string[] => [...DAYS, ...AGES.filter(Boolean), ...Object.values(FRAMES),
+  ...Object.values(OUTSIDE), ...Object.values(THEN)];
 
 /** Where *gleich* stops and *danach* begins. Minutes, and the child never hears it. */
 const SOON = 20;
@@ -225,7 +259,7 @@ const deepest = (of: Appointment[]) =>
  * where two things genuinely run beside each other, which is the one place the
  * shape widens and the order still holds.
  */
-export function announce(week: Appointment[], at: Date, household: Household, awayFrom?: string): Utterance[] {
+export function announce(week: Appointment[], at: Date, household: Household, awayFrom?: string, weather?: Weather): Utterance[] {
   const now = reading(at), today = iso(at);
   /* Parallel appointments share the width of the day, and there are two ways for
      them to be parallel.
@@ -291,6 +325,7 @@ export function announce(week: Appointment[], at: Date, household: Household, aw
      because everything else in the announcement is right. */
   const elsewhere = week.some(item => item.date === today && notAtHome(item));
   return [dayLine(week, at, now, household),
+    ...weatherLine(weather),
     ...(yields ? [] : nowLine(running, now, household, together)),
     ...coming,
     ...awayLine(week, elsewhere ? undefined : awayFrom, today)];
@@ -316,6 +351,55 @@ function awayLine(week: Appointment[], awayFrom: string | undefined, today: stri
      the sentence lasts. Past Sunday there is nothing on the wall to point at. */
   const stretch = week.find(item => item.date === awayFrom && notAtHome(item));
   return [stretch ? about(stretch, line) : line];
+}
+
+/* The weather, in one sentence of at most two clauses, straight after the day:
+ * the day says when we are, this says what it is like outside, and then the
+ * board goes on to what is happening. It is about the day rather than about any
+ * appointment, so it sits with the day sentence and not in the *now* slot.
+ *
+ * What opens it is ranked. Something falling from the sky, or the sun, is what a
+ * child sees from the window and is said first. Where the sky is only grey or
+ * dark, the cold or the heat is the more useful thing — it decides the coat — and
+ * the grey is said only where there is nothing else. The second clause is what
+ * the rest of the day does, where it changes; failing that, the cold behind a
+ * sky that was said first.
+ *
+ * *Draußen ist es dunkel* alone is not said: the dark is not weather, and a
+ * winter evening would hear it on every press. It opens the sentence only where
+ * something follows it — *Draußen ist es dunkel, und später scheint die Sonne* is
+ * a winter morning, and worth hearing.
+ */
+export function weatherLine(weather: Weather | undefined): Utterance[] {
+  if (!weather) return [];
+  const parts = weatherParts(weather);
+  return parts.length ? [{ ...utter(...parts), about: WEATHER }] : [];
+}
+
+function weatherParts({ sky, feel, later }: Weather): Part[] {
+  const strong = sky !== "wolken" && sky !== "nacht";
+  const first: Sky | Feel = strong ? sky : feel ?? sky;
+  const second: Later | Feel | undefined = later ?? (strong ? feel : undefined);
+  if (!second && first === "nacht") return [];
+  return [fixed(OUTSIDE[first]), ...(second ? [fixed(FRAMES.and), fixed(THEN[second])] : [])];
+}
+
+/** Every weather sentence there is, for preparing them ahead of the press. */
+export function weatherSentences(): string[] {
+  const skies: Sky[] = ["sonne", "wolken", "regen", "schnee", "gewitter", "nacht"];
+  const feels: (Feel | undefined)[] = [undefined, "kalt", "warm", "heiß"];
+  const laters: (Later | undefined)[] = [undefined, "sonne", "wolken", "regen", "schnee", "gewitter", "trocken"];
+  const said = new Set<string>();
+  for (const sky of skies) for (const feel of feels) for (const later of laters) {
+    /* Only the turns `laterOf` can actually produce: no change to the same sky,
+       no rain stopping where none fell, no grey arriving after dark. */
+    if (later === sky || (later === "trocken" && !wet(sky)) || (sky === "nacht" && later === "wolken")) continue;
+    if (later === "wolken" && wet(sky)) continue;
+    /* Snow on a warm day is the forecast's to explain, and not worth preparing a clip for. */
+    if (sky === "schnee" && (feel === "warm" || feel === "heiß")) continue;
+    for (const line of weatherLine({ sky, temperature: 0, ...(feel ? { feel } : {}), ...(later ? { later } : {}) })) said.add(line.text);
+  }
+  return [...said];
 }
 
 /* Es ist Dienstagmorgen — plus at most one clause, because an all-day
@@ -685,5 +769,6 @@ export function standing(): string[] {
     FRAMES.nothing, FRAMES.done, FRAMES.look,
     FRAMES.away, FRAMES.awayTomorrow,
     FRAMES.soonChoose, FRAMES.afterChoose,
+    ...weatherSentences(),
   ];
 }

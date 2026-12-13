@@ -3,6 +3,7 @@ import { piperRuntime } from "@lautstark/stimmquelle/runtime";
 import { AHEAD, announce, type Utterance } from "./announce.js";
 import { allCards, allPeople, awayAhead, clips, settings, week } from "./db.js";
 import { addDays, iso, mondayOf } from "./model.js";
+import { weatherNow } from "./forecast.js";
 
 /* Saying an announcement out loud. What is said is `announce.ts`; this is only
    how it reaches a speaker.
@@ -161,13 +162,15 @@ export async function saying(at: Date): Promise<Utterance[]> {
      it: the next day the household is somewhere else. Asked for as its own
      question rather than as a longer week, so nothing about what is said today
      can quietly start reading days that are not on the wall. */
-  const [appointments, ahead, people, cards] = await Promise.all([
-    week(mondayOf(at)), awayAhead(iso(addDays(at, 1)), iso(addDays(at, AHEAD))), allPeople(), allCards(),
+  /* The weather is what is held, never a request made at the press: a child
+     pressing a key waits for nothing, and an answer too old to trust is none. */
+  const [appointments, ahead, people, cards, weather] = await Promise.all([
+    week(mondayOf(at)), awayAhead(iso(addDays(at, 1)), iso(addDays(at, AHEAD))), allPeople(), allCards(), weatherNow(at),
   ]);
   return announce(appointments, at, {
     cards: new Map(cards.map(card => [card.id, card])),
     people: new Map(people.map(person => [person.id, person])),
-  }, ahead);
+  }, ahead, weather);
 }
 
 

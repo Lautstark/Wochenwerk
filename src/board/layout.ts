@@ -5,6 +5,8 @@ import { addDays, allDay, birthdayName, board, iso, minute, mondayOf, reading, d
   daypartTimes, type Appointment, type Card, type Person, type Run, type SymbolRef } from "../model.js";
 import { allCards, allPeople, allSeries, week } from "../db.js";
 import { owed, pictures } from "../symbols.js";
+import { weatherNow } from "../forecast.js";
+import type { Sky, Weather } from "../weather.js";
 
 /* The board has no planning logic. It reads the week the calendar wrote and draws
    it; the only thing it would ever write is the option an input picked. */
@@ -98,6 +100,33 @@ const daypartIcons = [
 ];
 export const dayparts = daypartTimes.map((at, index) => ({ at, icon: daypartIcons[index]! }));
 
+const dots = (at: number[][], r: number) => at.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="currentColor" stroke="none"/>`).join("");
+
+/* Today's weather, in today's head, in the same flat family and the same ink.
+   The sun here must not be the rail's sun, which means the time of day: that one
+   is small, has short rays and stands on a dotted arc. This one has no arc, fills
+   its mark, and its rays are long — the sun as a child draws the weather, rather
+   than a point moving through the day. Everything else hangs under one cloud. */
+const cloud = (lift: number) =>
+  `<path d="M7.2 ${18.6 - lift}h10a4.2 4.2 0 0 0 .7-8.35A5.7 5.7 0 0 0 7 11.1a3.8 3.8 0 0 0 .2 7.5Z" fill="currentColor" stroke="none"/>`;
+const blazing = (() => {
+  const rays = [0, 45, 90, 135, 180, 225, 270, 315].map(degree => {
+    const angle = (degree * Math.PI) / 180, [dx, dy] = [Math.cos(angle), Math.sin(angle)];
+    return `M${(12 + dx * 6.9).toFixed(1)} ${(12 + dy * 6.9).toFixed(1)}L${(12 + dx * 10.4).toFixed(1)} ${(12 + dy * 10.4).toFixed(1)}`;
+  }).join("");
+  return `<circle cx="12" cy="12" r="4.9" fill="currentColor" stroke="none"/><path d="${rays}" stroke-width="2.1"/>`;
+})();
+const star = (cx: number, cy: number, r: number) =>
+  `<path d="M${cx} ${cy - r}Q${cx + r * .18} ${cy - r * .18} ${cx + r} ${cy}Q${cx + r * .18} ${cy + r * .18} ${cx} ${cy + r}Q${cx - r * .18} ${cy + r * .18} ${cx - r} ${cy}Q${cx - r * .18} ${cy - r * .18} ${cx} ${cy - r}Z" fill="currentColor" stroke="none"/>`;
+export const skies: Record<Sky, string> = {
+  sonne: glyph(blazing),
+  wolken: glyph(cloud(0) + `<path d="M4 21.5h16" stroke-width="1.7" opacity=".55"/>`),
+  regen: glyph(cloud(4) + `<path d="M8.6 17.4 7.4 21M12.6 17.4 11.4 21M16.6 17.4 15.4 21" stroke-width="1.8"/>`),
+  schnee: glyph(cloud(4) + dots([[8, 17.6], [12, 17.6], [16, 17.6], [10, 21], [14, 21]], 1.15)),
+  gewitter: glyph(cloud(4) + `<path d="M13.2 15.4 9.8 19.6h3l-1.6 3.6 4.4-5.2h-3.1l1.4-2.6Z" fill="currentColor" stroke="none"/>`),
+  nacht: glyph(star(10, 10, 6.4) + star(18.4, 6, 2.6) + star(17.6, 17.4, 3)),
+};
+
 export const crown = `<svg class="crown" viewBox="0 0 24 15" aria-hidden="true"><path d="M1.5 13.5 3 2.5l5 4.5 4-6 4 6 5-4.5 1.5 11Z"/></svg>`;
 
 /** Everything the board draws from, for one moment. */
@@ -129,6 +158,8 @@ export interface Built {
   /* The grid's columns, with the rail's own track spliced in at today. */
   track: string[];
   active: number;
+  /* Today's weather, where the household switched it on and the answer is fresh. */
+  weather: Weather | undefined;
 }
 
 /* The board is a projection of one moment against one week, so building it is one
@@ -136,7 +167,7 @@ export interface Built {
 export async function assemble(at: Date): Promise<Built> {
   const monday = mondayOf(at);
   const dates = Array.from({ length: 7 }, (_, index) => iso(addDays(monday, index)));
-  const [appointments, peopleList, cardList, seriesList] = await Promise.all([week(monday), allPeople(), allCards(), allSeries()]);
+  const [appointments, peopleList, cardList, seriesList, weather] = await Promise.all([week(monday), allPeople(), allCards(), allSeries(), weatherNow(at)]);
   const cards = new Map(cardList.map(card => [card.id, card]));
   scale(appointments);
   const urls = await pictures([
@@ -162,5 +193,5 @@ export async function assemble(at: Date): Promise<Built> {
   const runs = runsOf(appointments, dates, new Map(seriesList.map(item => [item.id, item])))
     .filter(run => !birthday(run.appointment))
     .filter(run => drawnSymbols(run.appointment, cards).length || run.appointment.people.length);
-  return { at, now, dates, todayIndex, appointments, urls, people, cards, birthday, runs, credit: owed(drawn).join(" "), open, track, active };
+  return { at, now, dates, todayIndex, appointments, urls, people, cards, birthday, runs, credit: owed(drawn).join(" "), open, track, active, weather };
 }

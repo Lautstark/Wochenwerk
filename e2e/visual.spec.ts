@@ -177,6 +177,8 @@ const HEADINGS: ReadonlyArray<readonly [string, string]> = [
   ["Symbole", "ARASAAC"],
   /* Azure is a box inside this panel since 2026-10-31, not a panel of its own. */
   ["Stimme", "keine gewählt"],
+  /* Off until a household switches it on and gives a place. */
+  ["Wetter", "aus"],
   ["Karten", "0 Karten"],
   ["Personen", "0 Personen"],
 ]
