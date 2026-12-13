@@ -228,6 +228,38 @@ const listing = (words: string[], last: Part): Part[] =>
 const peopleOn = (appointment: Appointment, household: Household) =>
   appointment.people.map(id => household.people.get(id)).filter((person): person is Person => !!person);
 
+/**
+ * Whom a sentence about these people may address by name, if anybody.
+ *
+ * The address is for whoever stands in front of the board, and a person says so
+ * with `boardFor`. Of those on the appointment, exactly one is addressed; two is
+ * a list, and a list is not an address. Anybody else on it — a guest, a
+ * grandparent — is part of what happens and never the one spoken to, so *Mia
+ * und Oma: Schwimmen* is *Mia, jetzt ist Schwimmen*.
+ *
+ * Until a household has said it of anybody, everybody counts, as before the
+ * switch existed: one person on the appointment is addressed and two are not.
+ * A household that never opens the switch hears what it always heard.
+ */
+export function addressee(on: readonly Person[], everybody: Iterable<Person>): Person | undefined {
+  const chosen = [...everybody].some(person => person.boardFor);
+  const candidates = chosen ? on.filter(person => person.boardFor) : on;
+  return candidates.length === 1 ? candidates[0] : undefined;
+}
+
+/**
+ * The sentence the person editor shows under its switch: what the board would
+ * say while one of this person's appointments runs, with the switch as it is.
+ * Built from the frames the board speaks from, so it cannot promise something
+ * else. Without a word there is no appointment to show, and the sentence stops
+ * where the word would stand.
+ */
+export function addressing(name: string, word: string | undefined, addressed: boolean): string {
+  const what = own(word?.trim() || "…");
+  const text = utter(...(addressed ? [own(name), fixed(FRAMES.nowFor)] : [fixed(FRAMES.now)]), what).text;
+  return word?.trim() ? text : text.replace(/…\.$/, "…");
+}
+
 /* The words of the cards on offer, or nothing where they cannot all be named.
    Naming three of four would describe a table wrongly, and beyond three it is a
    list nobody can hold — the same rule whether the choice is open now or ahead. */
@@ -522,12 +554,14 @@ function nowFor(running: Appointment, now: string, household: Household, address
   if (written) return [about(running, written)];
   const said = spokenName(running, household.cards);
   if (!said) return [];
-  /* Addressed by name where the appointment concerns exactly one person: that is
-     the difference between an announcement and being meant. Two is a list, and a
-     list is not an address. Withheld past the ceiling, where naming one of three
-     would be the board meaning one child at the other two. */
-  const people = peopleOn(running, household);
-  const who = address && people.length === 1 ? own(people[0]!.name) : undefined;
+  /* Addressed by name where the appointment concerns exactly one of the people
+     the board speaks to: that is the difference between an announcement and
+     being meant. Two is a list, and a list is not an address; a guest beside the
+     child is not a second listener — see `addressee`. Withheld past the ceiling,
+     where naming one of three would be the board meaning one child at the other
+     two. */
+  const one = address ? addressee(peopleOn(running, household), household.people.values()) : undefined;
+  const who = one ? own(one.name) : undefined;
   if (ending)
     return [about(running, utter(...(who ? [who, fixed(FRAMES.comma)] : []), own(said), fixed(FRAMES.ending)))];
   const decided = running.chosen ? [fixed(FRAMES.decided)] : [];
@@ -646,8 +680,8 @@ function comingFor(next: Appointment, close: boolean, household: Household, addr
   if (written) return [about(next, written)];
   const said = spokenName(next, household.cards);
   if (!said) return [];
-  const people = peopleOn(next, household);
-  const who = address && people.length === 1 ? own(people[0]!.name) : undefined;
+  const one = address ? addressee(peopleOn(next, household), household.people.values()) : undefined;
+  const who = one ? own(one.name) : undefined;
   const when = who ? [who, fixed(close ? FRAMES.soonFor : FRAMES.afterFor)] : [fixed(close ? FRAMES.soon : FRAMES.after)];
   return [about(next, utter(...when, own(said), ...(next.chosen ? [fixed(FRAMES.decided)] : [])))];
 }

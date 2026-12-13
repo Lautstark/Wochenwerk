@@ -199,6 +199,27 @@ and none of them are the same, they are side by side whatever the times say. One
 that names nobody is about the household, and stays able to be the bracket around
 anybody's hour.
 
+**And the address is for the children in front of the board.** A name in front
+of a sentence says *this one is for you*, so only somebody who stands there and
+listens should hear it. A guest staying the week is on the appointment and is
+not the one being spoken to: the board said *Toni, jetzt ist Toni zu Besuch*,
+because every appointment about one person addressed that person. A person
+therefore says whether the board is for them — the switch *Das Board ist für
+Mia* in the person editor — and only those count: one of them on the appointment is an
+address, two is a list, and anybody else beside them is part of what happens.
+*Mia und Oma: Schwimmen* is *Mia, jetzt ist Schwimmen*; the visit is *Jetzt ist
+Toni zu Besuch*. It does not decide what is side by side: that still looks at
+everybody on the appointment, because a guest's afternoon is a place of its own
+just as much as a child's. Nothing tells a child of the house from a child
+staying the week — both have a birthday and an age — so it is asked and not
+worked out. Until a household has switched it on for anybody, everybody counts,
+as before the switch existed.
+
+The editor shows under the switch what it changes, in one of this person's own
+appointments said the way the board would say it — *Mia, jetzt ist Turnen.* or
+*Jetzt ist Turnen.* — and not an invented one, which would be a sentence the
+board never says about this person.
+
 **And there is a ceiling of two.** Past it the announcement is a schedule being
 read out. It is a lower number than the three that stops a choice from naming
 its cards, deliberately: there the ceiling counts words in one list, and here it

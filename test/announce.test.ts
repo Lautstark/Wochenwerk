@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { announce, answered, asking, couldSay, refused, vocabulary, type Household, type Part } from "../src/announce.js";
+import { addressing, announce, answered, asking, couldSay, refused, vocabulary, type Household, type Part } from "../src/announce.js";
 import { iso, type Appointment, type Card, type Person, type SymbolRef } from "../src/model.js";
 
 /* 2026-09-01 is a Tuesday, and 09-02 the Wednesday after it. */
@@ -368,6 +368,37 @@ describe("what comes next", () => {
        child waits through the gap after Kita, not through Kita. */
     const week = [appointment("08:45", "14:00", { title: "Kita" }), appointment("14:15", "15:00", { title: "Turnen" })];
     expect(said(week, at("09:00"), house())[2]).toBe("Danach kommt Turnen.");
+  });
+
+  it("addresses only the children the board speaks to, never a guest", () => {
+    /* A guest staying the week is on the appointment, not in front of the board:
+       *Toni, jetzt ist Toni zu Besuch* is what addressing everybody sounded like. */
+    const emma = { ...person("e", "Emma"), boardFor: true }, mia = { ...person("m", "Mia"), boardFor: true };
+    const toni = person("t", "Toni"), oma = person("o", "Oma");
+    const home = house([], [emma, mia, toni, oma]);
+    const visit = appointment("09:00", "17:00", { title: "Toni zu Besuch", people: ["t"] });
+    expect(said([visit], at("10:00"), home)).toEqual(["Es ist Dienstagmorgen.", "Jetzt ist Toni zu Besuch."]);
+    /* A grandmother beside the child does not make the sentence a list. */
+    const swim = appointment("09:00", "10:30", { title: "Schwimmen", people: ["e", "o"] });
+    expect(said([swim], at("10:00"), home)).toEqual(["Es ist Dienstagmorgen.", "Emma, jetzt ist Schwimmen."]);
+    /* Both children is still a list. */
+    const both = appointment("09:00", "10:30", { title: "Schwimmen", people: ["e", "m"] });
+    expect(said([both], at("10:00"), home)).toEqual(["Es ist Dienstagmorgen.", "Jetzt ist Schwimmen."]);
+    /* The guest's own afternoon is still a place of its own beside Mia's Turnen. */
+    const turnen = appointment("09:30", "11:00", { title: "Turnen", people: ["m"] });
+    expect(said([visit, turnen], at("10:00"), home)).toEqual(["Es ist Dienstagmorgen.", "Jetzt ist Toni zu Besuch.", "Mia, jetzt ist Turnen."]);
+  });
+
+  it("addresses everybody, as before, until a household has switched it on for anybody", () => {
+    const home = house([], [person("t", "Toni")]);
+    const visit = appointment("09:00", "17:00", { title: "Besuch", people: ["t"] });
+    expect(said([visit], at("10:00"), home)).toEqual(["Es ist Dienstagmorgen.", "Toni, jetzt ist Besuch."]);
+  });
+
+  it("shows under the switch what the board would say", () => {
+    expect(addressing("Mia", "Turnen", true)).toBe("Mia, jetzt ist Turnen.");
+    expect(addressing("Mia", "Turnen", false)).toBe("Jetzt ist Turnen.");
+    expect(addressing("Mia", undefined, true)).toBe("Mia, jetzt ist …");
   });
 
   it("says both of two things that start together, each to its own child", () => {

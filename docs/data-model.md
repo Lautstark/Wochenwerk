@@ -104,6 +104,13 @@ A visit across a weekend is the same mechanism as a weekly Kita, only shorter.
 and the initials otherwise. A photo is centre-cropped and shrunk to 160 px before it
 is stored, because these records go into a synced folder later.
 
+`boardFor` is the switch *Das Board ist für …*: whether this is one of the
+children who stand in front of the board, and not a guest, a grandparent or a
+parent. The board puts their name in front of a sentence about them alone, and
+the Personen panel lists them first. Absent is off, and a household where nobody
+has it set is addressed as if everybody had it — what the board did before the
+field existed (`speech.md`, side by side).
+
 ## `Settings`
 
 One record under one constant key, holding every preference the household has made.

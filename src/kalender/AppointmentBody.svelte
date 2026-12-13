@@ -4,6 +4,7 @@
     strays, titleOf, type Pattern, type Person, type SymbolRef } from "../model.js";
   import { createSeries, dropSeries, editSeries, put, reachOf, remove, repattern, reshapeOf, seriesFrom, uuid } from "../db.js";
   import { cardById, load, shown } from "../store.svelte.js";
+  import { addressee } from "../announce.js";
   import { prepare } from "../speech.js";
   import { pictureFor, pictures } from "../symbols.js";
   import { confirmDialog } from "../views/dialog.js";
@@ -141,8 +142,9 @@
     const born = s.whole ? on.filter(person => bornOn(person, draft.date)) : [];
     const ages = new Set(born.map(person => Number(draft.date.slice(0, 4)) - Number(person.birthday!.slice(0, 4))));
     return {
-      /* One person is an address; two is a list, and a list is not an address. */
-      who: on.length === 1 ? on[0]!.name : undefined,
+      /* One person is an address; two is a list, and a list is not an address —
+         counting only those the board speaks to, where the household said who. */
+      who: addressee(on, shown().people)?.name,
       /* On the mode rather than on the count: a choice with no cards added yet
          is still a choice, and a name typed into it would still never be said. */
       ...(s.mode === "choice" && !draft.chosen

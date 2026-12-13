@@ -177,7 +177,19 @@ export function strays(appointment: Appointment, like: Appointment): boolean {
    appointments it produces are ordinary all-day ones carrying that person. The
    crown is then derived rather than stored: any day that is somebody's birthday
    wears one, and nothing in the appointment has to say so. */
-export type Person = { id: string; name: string; initials: string; tone: string; photo?: string; birthday?: string; birthdaySeries?: string; updatedAt: number };
+export type Person = {
+  id: string; name: string; initials: string; tone: string; photo?: string; birthday?: string; birthdaySeries?: string;
+  /* Whether the board is for this person: one of the children who stand in front
+     of it, and not a guest, a grandparent or a parent. Said of who the person is
+     rather than of one thing the board does, because more than one thing follows
+     from it: the board puts their name in front of a sentence about them alone
+     (*Mia, jetzt ist Turnen* — `addressee` in announce.ts), and the calendar lists
+     them first. Addressing everybody is what said *Toni, jetzt ist Toni zu
+     Besuch*. Asked rather than worked out, because nothing on the record tells a
+     child of the house from a child staying the week. */
+  boardFor?: boolean;
+  updatedAt: number;
+};
 /* Asked through `anniversary` rather than by comparing month and day, because
    that comparison has no answer for somebody born on 29 February in the three
    years out of four that have no such day — and the yearly rule drawing the

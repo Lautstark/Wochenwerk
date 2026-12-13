@@ -555,6 +555,14 @@ dialog.sheet:has(.lines) > .foot { border-top: 0; padding-top: 0; }
    own line; the panel's summary cannot carry it, because a press there folds
    the panel. */
 .weather-switch { display: flex; align-items: center; justify-content: space-between; gap: 1rem; cursor: pointer; }
+/* The one thing in the person editor that changes what the board does, so it
+   sits apart from the fields above it, and the sentence under it says what. */
+.board-for { display: grid; gap: 4px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.board-for p { margin: 0; }
+.board-for__switch { display: flex; align-items: center; justify-content: space-between; gap: 1rem; cursor: pointer; }
+.board-for__example { color: var(--text); }
+/* The line between those the board is for and everybody else in the Personen panel. */
+.people-group { margin: 6px 0 0; }
 /* The chosen place, and „Ändern“ as the link it reads as. */
 .weather-place { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
 .link-btn, .data-note > summary { padding: 0; border: 0; background: none; color: var(--accent);

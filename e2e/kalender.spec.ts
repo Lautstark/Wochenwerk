@@ -529,7 +529,7 @@ test("a person can be added, and the panel counts her", async ({ page }) => {
   const people = await panel(sheet, "Personen");
   await expect(people.getByText("noch niemand")).toBeVisible();
   await people.getByRole("button", { name: "＋ Neue Person" }).click();
-  await people.getByLabel("Name").fill("Oma");
+  await people.getByLabel("Name", { exact: true }).fill("Oma");
   await people.getByRole("button", { name: "Fertig" }).click();
   await expect(people.getByText("Oma", { exact: true })).toBeVisible();
   await expect(people.getByText("kein Geburtstag")).toBeVisible();
@@ -542,8 +542,8 @@ test("a person can be renamed from her row", async ({ page }) => {
   const people = await panel(sheet, "Personen");
   await people.getByRole("button", { name: "Mehr" }).click();
   await page.getByRole("menuitem", { name: "Bearbeiten" }).click();
-  await expect(people.getByLabel("Name")).toHaveValue("Oma");
-  await people.getByLabel("Name").fill("Omi");
+  await expect(people.getByLabel("Name", { exact: true })).toHaveValue("Oma");
+  await people.getByLabel("Name", { exact: true }).fill("Omi");
   await people.getByRole("button", { name: "Fertig" }).click();
   await expect(people.getByText("Omi", { exact: true })).toBeVisible();
   await expect(people.getByText("Oma", { exact: true })).toHaveCount(0);
@@ -568,7 +568,7 @@ test("a card is made with a name, a picture and its tag numbers", async ({ page 
   await expect(headingOf(sheet, "Karten")).toContainText("0 Karten");
   const cards = await panel(sheet, "Karten");
   await cards.getByRole("button", { name: "＋ Neue Karte" }).click();
-  await cards.getByLabel("Name").fill("Spielplatz");
+  await cards.getByLabel("Name", { exact: true }).fill("Spielplatz");
   await cards.getByLabel("NFC-Nummern").fill("04a1b2c3, 04b2c3d4");
   /* No picture, no card: the button waits for the search to answer. */
   await expect(cards.getByRole("button", { name: "Fertig" })).toBeDisabled();
