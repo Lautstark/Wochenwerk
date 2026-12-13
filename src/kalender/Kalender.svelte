@@ -138,7 +138,7 @@
      this one had seen it — and were merged into this browser's copy (ADR 006).
      The week is drawn again either way. Where something had to give way, it is
      said by its name, because that is the one thing a person can go and look at. */
-  const SUBJECT = { termine: "Ein Termin", serien: "Eine Serie", karten: "Eine Karte", personen: "Eine Person" } as const;
+  const SUBJECT = { termine: "Ein Termin", serien: "Eine Serie", karten: "Eine Karte", personen: "Eine Person", einstellungen: "Eine Einstellung" } as const;
   function met({ kind, name, what }: Met): string | null {
     const subject = name ? `„${name}“` : SUBJECT[kind];
     if (what === "both") return `${subject} wurde gleichzeitig woanders geändert. Wo ihr dasselbe geändert habt, gilt die spätere Änderung.`;

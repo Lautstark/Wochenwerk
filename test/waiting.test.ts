@@ -10,7 +10,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
    is not in folder.test.ts: that one's folder is always there on purpose. */
 
 type Record_ = { id: string; updatedAt: number; title?: string };
-const there = { termine: [] as Record_[], karten: [] as Record_[], personen: [] as Record_[], serien: [] as Record_[] };
+const there = { termine: [] as Record_[], karten: [] as Record_[], personen: [] as Record_[], serien: [] as Record_[], einstellungen: [] as Record_[] };
 type Kind = keyof typeof there;
 let away = false;
 /* Held shut to keep a sync running for as long as a test needs it to. */
@@ -30,7 +30,7 @@ const put_ = (kind: Kind, record: Record_) => {
 };
 
 vi.mock("../src/folder.js", () => ({
-  KINDS: ["termine", "karten", "personen", "serien"],
+  KINDS: ["termine", "karten", "personen", "serien", "einstellungen"],
   isStore: () => true,
   isStale: () => away,
   isBarred: () => away,
@@ -333,7 +333,8 @@ describe("a write while the folder is being read", () => {
     await pullFromFolder();
     wholeReads = 0;
     await pullFromFolder();
-    expect(wholeReads).toBe(4);
+    /* Every kind, the settings among them (ADR 008). */
+    expect(wholeReads).toBe(5);
   });
 
   it("says when the read starts and when it ends", async () => {

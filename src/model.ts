@@ -556,3 +556,7 @@ export type Settings = {
       anybody. See `forecast.ts`. */
   weather?: { lat: number; lon: number; name?: string; where?: string };
 };
+
+/** The settings as they are stored and filed: one record, under one key, stamped
+    like every other record so that two devices' changes can be told apart. */
+export type Household = Settings & { id: string; updatedAt: number };

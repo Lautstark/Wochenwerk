@@ -143,12 +143,23 @@ field existed (`speech.md`, side by side).
 
 One record under one constant key, holding every preference the household has made.
 Today that is `azure` (the Speech key and region, passed to Microsoft from the tab
-and nowhere else), `voice` (one stimmquelle voice for the whole calendar), and
+and to nobody else), `voice` (one stimmquelle voice for the whole calendar), and
 `metacomRendering` (which of METACOM's parallel folders the search offers first),
 and `weather` (the place the weather is asked for, as a latitude and a longitude
 rounded to one decimal, and the name it was picked under in the place search, for
 the settings to say — its presence is the switch, and switching it off removes
 it). All of them are absent until somebody answers them.
+
+**Filed in the folder like a record** (ADR 008). Where the household chose a
+folder, the record is `einstellungen/household.json` there, stamped with
+`updatedAt` and saved through the same funnel as a card or a person: owed to the
+folder, delivered after, and merged field by field with another device's change
+(ADR 006). So a place typed into the calendar on the laptop reaches the board on
+the wall, which has nobody standing in front of it to type it there. The Azure key
+goes with it: the folder is the household's own, and the board needs the key to
+speak. What stays on the device is what cannot be anywhere else — the folder's own
+handle and permission — and the light or dark look, which has to be read before
+the database is open and lives in `localStorage` for that reason.
 
 **Every preference, and only here.** `conventions.md` §1.2 and §1.3: not
 `localStorage`, which is a second store with its own eviction policy and which
@@ -164,7 +175,8 @@ asked — and what makes the next preference a one-line change.
 
 It is not domain data, and the two deletions say so: emptying the calendar and
 deleting everything both name the appointments, the cards and the people, and take
-exactly those.
+exactly those. Nor is it in a backup file: that is what a household made, and a
+file that gets sent around is no place for a key.
 
 ## `Waiting`
 

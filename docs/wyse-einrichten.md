@@ -258,7 +258,9 @@ Dort:
 
 1. **Einstellungen → Stimme** → `Thorsten (medium)` oder `Kerstin`, und einmal
    auf **▶ probehören**. Der erste Satz lädt 63 MB und dauert; danach liegt die
-   Stimme im Browser.
+   Stimme im Browser. Liegt der Kalender schon in einem Ordner, kommen Stimme,
+   Azure-Schlüssel und Wetter-Ort von dort (ADR 008); das Modell selbst lädt
+   trotzdem jedes Gerät einmal für sich.
 2. **Einstellungen → Wo alles liegt** oder **Sicherung einlesen** — siehe
    Abschnitt 9.
 

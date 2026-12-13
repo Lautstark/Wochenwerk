@@ -1,7 +1,7 @@
 import { openDB, type DBSchema, type IDBPDatabase } from "idb";
 import { adopt, adopted, type Cursor, file, type Filed, isBarred, isStore, type Kind, KINDS, look, pushKind, readKind, readOne, stamps, unfile } from "./folder.js";
 import { equal, merge3 } from "./merge.js";
-import { addDays, cameFrom, edgesOn, expand, iso, isDerived, notAtHome, occurrences, type Card, type Appointment, type Pattern, type Person, type Series, type Settings, type Shape, type SymbolRef } from "./model.js";
+import { addDays, cameFrom, edgesOn, expand, iso, isDerived, notAtHome, occurrences, type Card, type Appointment, type Pattern, type Person, type Series, type Settings, type Household, type Shape, type SymbolRef } from "./model.js";
 import { changes } from "@lautstark/werkzeuge/changed";
 
 /* IndexedDB through `idb`, a store per kind with real indexes — the family's
@@ -12,9 +12,10 @@ interface Wochenwerk extends DBSchema {
   series: { key: string; value: Series };
   people: { key: string; value: Person };
   cards: { key: string; value: Card };
-  /* Not a kind of thing: one record holding what was set up once. Keyed like the
-     rest so the store is one of the family, and there is only ever the one key. */
-  settings: { key: string; value: Settings & { id: string } };
+  /* One record holding what was set up once. Keyed like the rest so the store is
+     one of the family, and there is only ever the one key. Since version 11 it is
+     filed in the folder like a record, as `einstellungen` (ADR 008). */
+  settings: { key: string; value: Household };
   /* Spoken audio under stimmquelle's own name for it. A cache and nothing more:
      losing it costs the time to speak a sentence again, and every key in it is
      derivable from the text, so nothing here is a source of anything. */
@@ -70,7 +71,7 @@ let opening: Promise<IDBPDatabase<Wochenwerk>> | null = null;
    this promise, so whatever the reason, not having opened by now is the thing
    worth saying, and the only screen that can say it is the one being looked at. */
 const PATIENCE = 4000;
-const db = () => (opening ??= waiting(openDB<Wochenwerk>("wochenwerk", 10, {
+const db = () => (opening ??= waiting(openDB<Wochenwerk>("wochenwerk", 11, {
   async upgrade(database, from, _to, transaction) {
     if (from < 1) {
       const appointments = database.createObjectStore("appointments", { keyPath: "id" });
@@ -176,6 +177,22 @@ const db = () => (opening ??= waiting(openDB<Wochenwerk>("wochenwerk", 10, {
     if (!database.objectStoreNames.contains("waiting")) database.createObjectStore("waiting", { keyPath: "id" });
     /* Version 10. Empty until the first read of the folder, which is a whole one. */
     if (!database.objectStoreNames.contains("cursor")) database.createObjectStore("cursor");
+    /* Version 11 files the settings in the folder (ADR 008). What this browser
+       had set up until now was never in any folder, and the first read of one
+       would replace it with nothing — so it is stamped and owed, exactly as an
+       edit made while the folder was away is owed. With `base: null` the first
+       device to deliver writes it, and every other device meets that copy and is
+       merged field by field (ADR 006): a place set on the laptop and a voice set
+       at the wall both survive. */
+    if (from >= 6 && from < 11) {
+      const kept = transaction.objectStore("settings");
+      const record = await kept.get(ONLY) as (Settings & { id: string; updatedAt?: number }) | undefined;
+      if (record) {
+        const at = Date.now();
+        await kept.put({ ...record, updatedAt: record.updatedAt ?? at });
+        await transaction.objectStore("waiting").put({ id: `einstellungen/${ONLY}`, kind: "einstellungen", record: ONLY, gone: false, at, base: null });
+      }
+    }
   },
   /* A version bump waits for every open connection to close, and the board is a
      page that is never closed: it hangs on a wall. Without these three, deploying
@@ -229,7 +246,7 @@ export const onChanged = changed.onChanged;
    folder never has a record in one place and not the other. Where no folder is
    connected they write to IndexedDB and stop, which is the same code path with
    the second half doing nothing. See src/folder.ts. */
-const KIND = { appointments: "termine", cards: "karten", people: "personen", series: "serien" } as const;
+const KIND = { appointments: "termine", cards: "karten", people: "personen", series: "serien", settings: "einstellungen" } as const;
 type Kept = keyof typeof KIND;
 
 /* A save is done when the browser has it and the folder is owed it. The folder
@@ -581,7 +598,7 @@ async function syncing(work: () => Promise<void>): Promise<void> {
 }
 
 /** Which store each kind of record lives in. The mirror of `KIND`. */
-const STORE = { termine: "appointments", karten: "cards", personen: "people", serien: "series" } as const;
+const STORE = { termine: "appointments", karten: "cards", personen: "people", serien: "series", einstellungen: "settings" } as const;
 const ofKind = async (kind: Kind) => (await db()).getAll(STORE[kind] as never) as Promise<Filed[]>;
 const oneOf = async (kind: Kind, id: string) => (await db()).get(STORE[kind] as never, id as never) as Promise<Filed | undefined>;
 
@@ -671,7 +688,7 @@ async function pull(): Promise<void> {
    one transaction, so the two never disagree. A record the folder is still owed
    keeps its local copy, exactly as in the whole read below. */
 async function replace(coming: { kind: Kind; id: string; record: Filed | null }[], cursor: Cursor): Promise<void> {
-  const writing = (await db()).transaction(["appointments", "cards", "people", "series", "waiting", "cursor"], "readwrite");
+  const writing = (await db()).transaction(["appointments", "cards", "people", "series", "settings", "waiting", "cursor"], "readwrite");
   const owed = new Set(await writing.objectStore("waiting").getAllKeys());
   for (const { kind, id, record } of coming) {
     if (owed.has(`${kind}/*`) || owed.has(`${kind}/${id}`)) continue;
@@ -689,12 +706,12 @@ async function replace(coming: { kind: Kind; id: string; record: Filed | null }[
    it twice is harmless. */
 async function pullWhole(cursor: Cursor): Promise<void> {
   const database = await db();
-  const [appointments, cards, people, series] = await Promise.all([
+  const [appointments, cards, people, series, household] = await Promise.all([
     readKind<Appointment>("termine"), readKind<Card>("karten"),
-    readKind<Person>("personen"), readKind<Series>("serien"),
+    readKind<Person>("personen"), readKind<Series>("serien"), readKind<Household>("einstellungen"),
   ]);
   if (isBarred()) return;
-  const coming: Record<Kind, Filed[]> = { termine: appointments, karten: cards, personen: people, serien: series };
+  const coming: Record<Kind, Filed[]> = { termine: appointments, karten: cards, personen: people, serien: series, einstellungen: household };
   for (const kind of KINDS) {
     const now = new Map(coming[kind].map(record => [record.id, record.updatedAt]));
     for (const old of await ofKind(kind)) {
@@ -707,7 +724,7 @@ async function pullWhole(cursor: Cursor): Promise<void> {
      go over it. Its delivery meets the folder's copy afterwards (ADR 006). One
      transaction with the rows, so no change can slip in between the asking and
      the replacing. */
-  const writing = database.transaction(["appointments", "cards", "people", "series", "waiting", "cursor"], "readwrite");
+  const writing = database.transaction(["appointments", "cards", "people", "series", "settings", "waiting", "cursor"], "readwrite");
   const owed = new Set(await writing.objectStore("waiting").getAllKeys());
   for (const kind of KINDS) {
     if (owed.has(`${kind}/*`)) continue;
@@ -783,6 +800,7 @@ async function carryOver(): Promise<number> {
 const everything = async () => ({
   termine: await allAppointments(), serien: await allSeries(),
   karten: await allCards(), personen: await allPeople(),
+  einstellungen: await ofKind("einstellungen"),
 });
 
 /* A snapshot in a file.
@@ -825,7 +843,8 @@ export async function importAll(backup: Backup): Promise<number> {
   };
   const store = { termine: "appointments", serien: "series", karten: "cards", personen: "people" } as const;
   let added = 0;
-  for (const kind of KINDS) {
+  /* The four kinds a household made. A backup holds no settings, see `Backup`. */
+  for (const kind of ["termine", "karten", "personen", "serien"] as const) {
     const coming = (backup[kind] ?? []).filter(record => record?.id && !have[kind].has(record.id));
     if (!coming.length) continue;
     const writing = database.transaction(store[kind], "readwrite");
@@ -889,13 +908,16 @@ export async function clearAll(): Promise<void> {
    same preference gets written and then read by whichever half asks first. */
 const ONLY = "household";
 export async function settings(): Promise<Settings> {
-  const { id: _, ...saved } = (await (await db()).get("settings", ONLY)) ?? { id: ONLY };
+  const { id: _, updatedAt: _at, ...saved } = (await (await db()).get("settings", ONLY)) ?? { id: ONLY, updatedAt: 0 };
   return saved;
 }
 /** Merge, never replace: two panels write different halves of the one record. */
+/* Through `keep`, like a card or a person: the folder is owed it, and another
+   device's change to a different setting is merged rather than overwritten
+   (ADR 006, ADR 008). */
 export async function saveSettings(change: Partial<Settings>): Promise<Settings> {
   const next = { ...(await settings()), ...change };
-  await (await db()).put("settings", { ...next, id: ONLY });
+  await keep("settings", { ...next, id: ONLY, updatedAt: Date.now() });
   return next;
 }
 /** The voice the whole calendar speaks in — a stimmquelle voice id. */
@@ -904,11 +926,13 @@ export const saveVoice = async (voice: string) => { await saveSettings({ voice }
 /*
  * The Azure Speech key, and what keeping it here means.
  *
- * It never leaves this browser. The request for a voice goes from the tab
- * straight to Microsoft and the audio comes straight back; nothing passes
+ * It goes to Microsoft and to nobody else. The request for a voice goes from the
+ * tab straight to Microsoft and the audio comes straight back; nothing passes
  * through a server of ours, because there is not one. What is stored is what
- * somebody typed into their own browser on their own machine — the same
- * exposure as the `.env` file it replaces.
+ * somebody typed into their own browser on their own machine — and, where the
+ * household chose a folder, it is filed there with the other settings, so that
+ * the board on the wall has it without anybody typing it there (ADR 008). The
+ * folder is the household's own; the Datenschutz says so.
  *
  * That is safe *because* of who typed it. A key baked into a build would not
  * be: a page served to anyone else hands its key to everyone who opens it, and

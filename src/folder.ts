@@ -1,6 +1,6 @@
 import { Ablage, announceFolder, announcedFolder, stopAnnouncing, type Cursor } from "@lautstark/sicherung/ablage";
 export type { Cursor };
-import type { Appointment, Card, Person, Series } from "./model.js";
+import type { Appointment, Card, Household, Person, Series } from "./model.js";
 
 /* The calendar in a folder, rather than only in this browser.
  *
@@ -13,9 +13,13 @@ import type { Appointment, Card, Person, Series } from "./model.js";
  * Nothing here decides anything about a record. It moves records, and it says
  * which direction they went. */
 
-export const KINDS = ["termine", "karten", "personen", "serien"] as const;
+/* `einstellungen` holds one record, the household's settings, so that a place
+   typed into the calendar on a laptop reaches the board on the wall without
+   anybody standing in front of it. It is filed and merged like any other record.
+   ADR 008. */
+export const KINDS = ["termine", "karten", "personen", "serien", "einstellungen"] as const;
 export type Kind = (typeof KINDS)[number];
-export type Filed = Appointment | Card | Person | Series;
+export type Filed = Appointment | Card | Person | Series | Household;
 
 /* `files: []` — nothing here keeps a picture beside a record, and saying so
    spares every delete a listing of its whole folder, which on a share across
