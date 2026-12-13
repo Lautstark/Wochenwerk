@@ -232,9 +232,30 @@ describe("asking Open-Meteo", () => {
     expect([...url.searchParams.keys()].sort()).toEqual(["end_date", "hourly", "latitude", "longitude", "start_date", "timeformat", "timezone"]);
     expect(await weatherNow(at("08:30"))).toMatchObject({ sky: "schnee", temperature: -1 });
 
+    /* A place typed anew is asked for at once, not after the wait that follows
+       a request: the board has no way to hear that the settings forgot. */
+    await saveSettings({ weather: { lat: 52.5, lon: 13.4 } });
+    const moved = new Promise<void>(done => { const off = onWeather(() => { off(); done(); }); });
+    expect(await weatherNow(at("08:35"))).toBeUndefined();
+    await moved;
+    expect(asked).toHaveLength(2);
+    expect(new URL(asked[1]!).searchParams.get("latitude")).toBe("52.5");
+    expect(await weatherNow(at("08:36"))).toMatchObject({ sky: "schnee" });
+
     /* Within the hour the held answer is read and nobody is asked again. */
     await weatherNow(at("09:10"));
-    expect(asked).toHaveLength(1);
+    expect(asked).toHaveLength(2);
+
+    /* Within the wait, a place that failed is not asked again every minute. */
+    let failed = 0;
+    vi.stubGlobal("fetch", async () => { failed++; throw new TypeError("offline"); });
+    await saveSettings({ weather: { lat: 48.1, lon: 11.6 } });
+    await weatherNow(at("09:20"));
+    await weatherNow(at("09:21"));
+    await weatherNow(at("09:25"));
+    expect(failed).toBe(1);
+    await weatherNow(at("09:31"));
+    expect(failed).toBe(2);
 
     /* Hours later, with the network gone, an old answer is no answer. */
     vi.stubGlobal("fetch", async () => { throw new TypeError("offline"); });

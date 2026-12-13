@@ -20,7 +20,7 @@ import { hoursOf, weatherAt, type Answer, type Hour, type Weather } from "./weat
 const ENDPOINT = "https://api.open-meteo.com/v1/forecast";
 /** How often a fresh answer is asked for while the last one is good. */
 const EVERY = 60 * 60_000;
-/** How long after a failed request the next is tried. */
+/** How long after a request the next is tried for the same place and day. */
 const RETRY = 10 * 60_000;
 /** Past this an answer is not shown at all. */
 export const STALE = 3 * 60 * 60_000;
@@ -33,7 +33,13 @@ export const coarse = (value: number) => Math.round(value * 10) / 10;
 const placeKey = (place: Place) => `${coarse(place.lat)},${coarse(place.lon)}`;
 
 let held: { place: string; date: string; at: number; hours: Hour[] } | undefined;
-let tried = 0;
+/* The last request: when, and for which place and day. The wait after it is for
+   that place and day only — it keeps a board that cannot reach the service from
+   asking every minute. A place typed anew, or a new day, is asked for at the
+   next draw: the board runs in a tab of its own, where the settings' own
+   forgetWeather() never arrives, and without this it stood empty for up to ten
+   minutes after the place was changed. */
+let tried = { at: 0, what: "" };
 let asking: Promise<void> | undefined;
 const told = new Set<() => void>();
 
@@ -57,10 +63,10 @@ export function requestFor(place: Place, at: Date): string {
 }
 
 async function ask(place: Place, at: Date): Promise<void> {
-  const key = placeKey(place), now = at.getTime();
+  const key = placeKey(place), now = at.getTime(), what = `${key}@${iso(at)}`;
   const fresh = held && held.place === key && held.date === iso(at) && now - held.at < EVERY;
-  if (fresh || asking || now - tried < RETRY) return;
-  tried = now;
+  if (fresh || asking || (tried.what === what && now - tried.at < RETRY)) return;
+  tried = { at: now, what };
   asking = (async () => {
     try {
       const response = await fetch(requestFor(place, at), { signal: AbortSignal.timeout(15_000) });
@@ -91,5 +97,5 @@ export async function weatherNow(at: Date): Promise<Weather | undefined> {
 /** Forget what is held. For tests, and for a place that was changed. */
 export function forgetWeather(): void {
   held = undefined;
-  tried = 0;
+  tried = { at: 0, what: "" };
 }
