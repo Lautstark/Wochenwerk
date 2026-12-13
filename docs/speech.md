@@ -74,6 +74,17 @@ sentences off one *und*. It becomes a second short sentence instead. The two the
 stand in the same shape, *Es ist …* and *Heute ist …*, and at this age a parallel
 is easier to follow than an ellipsis.
 
+**Every fact of the day is said, each once.** All guests of the day go into the
+one clause, those coming first and those leaving after: *…, und Malte kommt, und
+Oma fährt heute wieder*. Every named fact is its own short sentence. Until
+2026-12 only the first of each was said, so on the morning one visit ended and
+the next began, one of them was missing. A visit is said by its guests and not
+by its title as well: *und Oma kommt. Heute ist Oma zu Besuch* named her twice.
+Where the household writes a visit's sentence (Ansage, *Satz über den Tag*),
+that sentence is said instead of the guests, so a visit can say *Heute schläft
+Oma bei uns*. A child the board is for (`boardFor`) is never a guest: Emma on her
+own Ferienlager is not *und Emma kommt*.
+
 **A stretch with times is the day, from the first morning to the last minute.**
 A visit from Sunday at six to the Sunday after at ten (ADR 007) is one bar in
 the band, and its first and last day carry a time. They are still days of the

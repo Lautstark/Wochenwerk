@@ -1008,3 +1008,29 @@ describe("a stretch that starts and ends at a time", () => {
     expect(lines.map(line => line.text)).toContain("Es ist Sonntagabend, und Oma kommt.");
   });
 });
+
+describe("the day's facts, every one of them, each said once", () => {
+  const oma = person("o", "Oma"), malte = person("m", "Malte"), emma = { ...person("e", "Emma"), boardFor: true };
+  const home = house([], [oma, malte, emma]);
+  const day = (extra: Partial<Appointment>) => appointment(undefined, undefined, { id: Math.random().toString(), symbols: [], ...extra });
+  const first = (week: Appointment[], time = "09:00") => said(week, at(time), home)[0];
+
+  it("says a visit by its guests, and not its title besides", () => {
+    expect(first([day({ people: ["o"], title: "Oma zu Besuch" })])).toBe("Es ist Dienstagmorgen, und Oma kommt.");
+  });
+  it("says a visit's own sentence instead of its guests, where one was written", () => {
+    expect(first([day({ people: ["o"], speech: "Heute schläft Oma bei uns." })])).toBe("Es ist Dienstagmorgen. Heute schläft Oma bei uns.");
+  });
+  it("says every guest of the day, coming and leaving", () => {
+    expect(first([day({ people: ["o"] }), day({ people: ["m"] })])).toBe("Es ist Dienstagmorgen, und Oma und Malte kommen.");
+    const leaving = day({ people: ["o"], part: "last", start: "07:00", end: "10:00" });
+    const coming = day({ people: ["m"], part: "first", start: "08:00", end: "20:30" });
+    expect(first([leaving, coming])).toBe("Es ist Dienstagmorgen, und Malte kommt, und Oma fährt heute wieder.");
+  });
+  it("says every named fact of the day", () => {
+    expect(first([day({ title: "Ferientag" }), day({ title: "Laternenfest" })])).toBe("Es ist Dienstagmorgen. Heute ist Ferientag. Heute ist Laternenfest.");
+  });
+  it("never makes a guest of a child the board is for", () => {
+    expect(first([day({ people: ["e"], title: "Ferienlager" })])).toBe("Es ist Dienstagmorgen. Heute ist Ferienlager.");
+  });
+});

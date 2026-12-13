@@ -165,7 +165,9 @@
       ...(s.spans && !s.whole ? { stretch: { word: s.title.trim(), arrives: !!s.from, leaves: !!s.to } } : {}),
       date: draft.date,
       ...(born.length ? { birthday: { names: born.map(person => person.name), age: ages.size === 1 ? [...ages][0] : undefined } } : {}),
-      ...(s.dayLong && on.length && !born.length && !draft.symbols.length ? { visiting: on.map(person => person.name) } : {}),
+      /* Guests: not a child the board is for, as on the board (`guestsOn`). */
+      ...(s.dayLong && !born.length && !draft.symbols.length && on.some(person => !person.boardFor)
+        ? { visiting: on.filter(person => !person.boardFor).map(person => person.name) } : {}),
     };
   };
   let saidState = $derived.by(() => {

@@ -506,7 +506,7 @@ function dayLine(week: Appointment[], at: Date, now: string, household: Househol
      first on every press, and the birthday is the sentence after them. */
   const born = birthdayClause(facts, household);
   const guests = visitClause(facts, household);
-  const named = namedFact(facts, household);
+  const named = namedFacts(facts, household);
   /* A guest rides along on the day sentence — *und Oma kommt* adds a person to
      it, and the sentence still has the one subject it started with. A named fact
      does not: it arrives as a whole sentence of the household's own, with a
@@ -516,13 +516,13 @@ function dayLine(week: Appointment[], at: Date, now: string, household: Househol
      ist …*, and a parallel is easier for a two-year-old than an ellipsis. */
   const parts = [fixed(FRAMES.day), fixed(dayWord), ...(guests.length ? [fixed(FRAMES.and), ...guests] : [])];
   if (born.length) parts.push(...stopped(parts), ...born);
-  if (named) parts.push(...stopped(parts), own(named));
+  for (const fact of named) parts.push(...stopped(parts), own(fact));
   /* What the sentence is about, so the board can lift it while it is said: the
      birthday first, since it is what the day is about, then a named fact, then
      a guest. A plain *Es ist Dienstagmorgen* is about nothing on the board. */
   const subject = (born.length && facts.find(fact => peopleOn(fact, household).some(person => bornOn(person, fact.date))))
-    || (named && facts.find(fact => dayFact(fact)))
-    || (guests.length && facts.find(fact => !fact.symbols.length && peopleOn(fact, household).length))
+    || (named.length && facts.find(fact => dayFact(fact) === named[0]))
+    || (guests.length && facts.find(fact => guestsOn(fact, household).length))
     || undefined;
   return subject ? about(subject, utter(...parts)) : utter(...parts);
 }
@@ -544,25 +544,35 @@ function birthdayClause(facts: Appointment[], household: Household): Part[] {
 }
 
 /* A guest is a person with no symbol on them — the same record, which is why this
-   asks what the appointment carries rather than what kind it is. */
+   asks what the appointment carries rather than what kind it is. Not a child the
+   board is for: Emma on her own Ferienlager is not coming to visit, and *und
+   Emma kommt* said every morning of it was the board inventing a guest. */
+const guestsOn = (fact: Appointment, household: Household) => {
+  if (fact.symbols.length) return [];
+  const on = peopleOn(fact, household);
+  return on.some(person => bornOn(person, fact.date)) ? [] : on.filter(person => !person.boardFor);
+};
+/* A visit says its guests unless the household wrote the day's sentence for it
+   themselves: then that sentence is what is said, and only that. */
+const visitSaid = (fact: Appointment, household: Household) => !fact.speech?.trim() && guestsOn(fact, household).length > 0;
+
+/* Every visit of the day, in one clause: two guests on two records are still two
+   people coming, and the second used to be dropped without a word. Those leaving
+   today after those coming, each with their own verb. */
 function visitClause(facts: Appointment[], household: Household): Part[] {
-  for (const fact of facts) {
-    const guests = peopleOn(fact, household);
-    if (guests.length && !fact.symbols.length && !guests.some(person => bornOn(person, fact.date))) {
-      const leaving = fact.part === "last";
-      return listing(guests.map(person => person.name), fixed(FRAMES.and2))
-        .concat(fixed(guests.length > 1 ? (leaving ? FRAMES.leave : FRAMES.visit) : (leaving ? FRAMES.leaves : FRAMES.visits)));
-    }
-  }
-  return [];
+  const coming: Person[] = [], leaving: Person[] = [];
+  for (const fact of facts) if (visitSaid(fact, household)) (fact.part === "last" ? leaving : coming).push(...guestsOn(fact, household));
+  const clause = (who: Person[], one: string, many: string) => who.length
+    ? listing([...new Set(who.map(person => person.name))], fixed(FRAMES.and2)).concat(fixed(who.length > 1 ? many : one)) : [];
+  const come = clause(coming, FRAMES.visits, FRAMES.visit), go = clause(leaving, FRAMES.leaves, FRAMES.leave);
+  return come.length && go.length ? [...come, fixed(FRAMES.and), ...go] : [...come, ...go];
 }
-/** A day fact with something of its own to say: a holiday, a trip, a closed Kita. */
-function namedFact(facts: Appointment[], _household: Household): string | undefined {
-  for (const fact of facts) {
-    const said = dayFact(fact);
-    if (said) return said;
-  }
-  return undefined;
+/** Every day fact with something of its own to say — a holiday, a trip, a closed
+    Kita — each its own sentence. A visit is said by its guests instead, unless
+    its sentence was written: its title wrapped as well said Oma twice. */
+function namedFacts(facts: Appointment[], household: Household): string[] {
+  const said = facts.filter(fact => !visitSaid(fact, household)).map(dayFact).filter((fact): fact is string => !!fact);
+  return [...new Set(said)];
 }
 
 /* What the board draws as the lifted card. A nameless appointment says nothing

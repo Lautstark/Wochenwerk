@@ -448,6 +448,28 @@ test("a stretch can end at a time and begin all day, with Von left empty", async
   await expect(again.getByLabel(/^Bis/).filter({ visible: true })).toHaveValue("10:00");
 });
 
+test("a visit says its guests until the household writes its sentence, and then only that", async ({ page }) => {
+  const oma = person("Oma");
+  await openCalendar(page, { people: [oma], appointments: [{ id: "v", date: WEEK[2], title: "Oma zu Besuch", symbols: [], options: [],
+    people: [oma.id], showPeople: false, updatedAt: 0 }] });
+  await week(page).locator(".whole").filter({ hasText: "Oma zu Besuch" }).click();
+  const sheet = page.getByRole("dialog", { name: "Oma zu Besuch" });
+  const fold = sheet.locator("details.more").filter({ has: page.locator("summary", { hasText: "Ansage" }) });
+  await fold.locator("summary").click();
+  /* What is said without one: the guests, shown, and the field empty. */
+  await expect(fold.locator(".sentence__text", { hasText: "Es ist Mittwochmorgen, und Oma kommt." })).toBeVisible();
+  const line = fold.getByRole("textbox", { name: "Satz über den Tag" });
+  await expect(line).toHaveValue("");
+  await line.fill("Heute schläft Oma bei uns.");
+  await line.blur();
+  await expect(fold.locator(".sentence__text", { hasText: "und Oma kommt" })).toHaveCount(0);
+  await sheet.getByRole("button", { name: "Fertig" }).click();
+  await expect(sheet).toBeHidden();
+  await week(page).locator(".whole").filter({ hasText: "Oma zu Besuch" }).click();
+  await sheet.locator("details.more").filter({ has: page.locator("summary", { hasText: "Ansage" }) }).locator("summary").click();
+  await expect(sheet.getByRole("textbox", { name: "Satz über den Tag" })).toHaveValue("Heute schläft Oma bei uns.");
+});
+
 test("an empty day of the ganztags row is a button, and the keyboard reaches it", async ({ page }) => {
   await openCalendar(page);
   const thursday = week(page).getByRole("button", { name: "Ganztägig am 3.9. anlegen" });
