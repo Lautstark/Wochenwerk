@@ -629,6 +629,17 @@ sentence that was missed is spoken once at the press and held afterwards, so
 nothing is ever asked for twice. The preparation moves that one time to a moment
 nobody is standing in front of the board for.
 
+**The board prepares its own standing sentences.** The cache belongs to one
+browser, and the board is a different browser from the calendar that renders
+when planning. So the board speaks the sentences that belong to no record
+(`standing`, 89 of them, 54 about the weather) into its own cache in the
+background: once per voice, looked at every minute, and again for a voice that
+arrives from the folder (ADR 008). Where some would not render, because the
+network came up after the board did, the next minute asks for those again and
+only those (`ready.ts`). Before this the weather sentence of the day was usually
+said for the first time at a press, as a request to Azure between the day and
+what is happening.
+
  The calendar route knows every
 sentence a week can produce, and it runs on the laptop where a key would be
 typed anyway. It renders them, and the board plays files. That is exactly the

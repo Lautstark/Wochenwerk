@@ -218,23 +218,28 @@ export async function preview(text: string): Promise<string | undefined> {
  * speaking it then.
  */
 export async function prepare(texts: readonly string[]): Promise<number> {
+  return (await preparing(texts)).made;
+}
+
+/** `prepare`, saying also how many would not render, so a caller can try again. */
+export async function preparing(texts: readonly string[]): Promise<{ made: number; failed: number }> {
   const { voice } = await settings();
   /* A system voice makes no file — the Web Speech API hands out no samples — so
      there is nothing to prepare and nothing a press could reuse. */
-  if (!voice || voice.startsWith("system:")) return 0;
+  if (!voice || voice.startsWith("system:")) return { made: 0, failed: 0 };
   /* The same door `utter` opens. Without it `remember` reaches piper with no
      runtime configured, every sentence throws, and this function quietly reports
      that it prepared nothing — which is exactly what it did. */
   if (voice.startsWith("piper:")) readyPiper();
   const options = await spoken();
-  let made = 0;
+  let made = 0, failed = 0;
   for (const text of new Set(texts.map(one => one.trim()).filter(Boolean))) {
     try {
       const { cached } = await remember(clips, text, voice, options);
       if (!cached) made++;
-    } catch { /* The press will try again, and say why then. */ }
+    } catch { failed++; /* The press will try again, and say why then. */ }
   }
-  return made;
+  return { made, failed };
 }
 
 export type Announced = { lines: string[]; trouble?: string };

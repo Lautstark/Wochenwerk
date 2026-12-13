@@ -11,7 +11,9 @@ import Board from "./board/Board.svelte";
 import { askedLasts, draw, pressed, reads, redraw, trouble, view, wire } from "./board/board.svelte.js";
 import { everyMinute } from "./minutes.js";
 import { entryOf, watchVersion } from "./fresh.js";
-import { speaking } from "./speech.js";
+import { preparing, speaking } from "./speech.js";
+import { standing } from "./announce.js";
+import { keepReady } from "./ready.js";
 
 /* The board's own file is board/Board.svelte, and what it holds between draws is
    board/board.svelte.ts. This is the boot: the page, the doors input comes
@@ -68,9 +70,14 @@ await pullFromFolder().catch(() => undefined);
    qualified path no longer matches is looked up by name — and that lookup answers
    in index order unless it is told which fassung was meant. See `urlFor`. */
 preferRendering((await settings()).metacomRendering ?? null);
+/* The sentences that belong to no appointment, spoken into this browser's cache
+   before anybody presses: the calendar prepares into its own browser, and this
+   is another one. Once per voice, looked at on every minute, so a voice changed
+   on the laptop is prepared for here too. See ready.ts. */
+const ready = keepReady({ voice: async () => (await settings()).voice, prepare: preparing, texts: standing });
 /* The minute loop, started here and nowhere else. Everything below redraws
    without starting another one. */
-everyMinute(redraw);
+everyMinute(async () => { await redraw(); void ready(); });
 /* Und der Leser, falls auf dieser Maschine eine Brücke läuft. */
 listen();
 /* Somebody else's edit, arriving as a file that changed under this browser. Asked
