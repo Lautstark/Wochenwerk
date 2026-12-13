@@ -923,14 +923,17 @@ describe("a stretch that starts and ends at a time", () => {
   const supper = appointment("18:00", "18:45", { title: "Abendbrot", date: TUESDAY });
   const pressed = (moment: Date, week: Appointment[] = [evening, morning]) => said(week, moment, house([], [oma]));
 
-  it("says the guest is coming from the morning of the first day", () => {
-    expect(pressed(at("09:00"))[0]).toBe("Es ist Dienstagmorgen, und Oma kommt.");
+  it("says the guest only from the time she arrives", () => {
+    /* Before six she is not here, and the day sentence says nothing about her. */
+    expect(pressed(at("09:00"))[0]).toBe("Es ist Dienstagmorgen.");
+    expect(pressed(at("17:40"))[0]).toBe("Es ist Dienstagnachmittag.");
+    expect(pressed(at("18:00"))[0]).toBe("Es ist Dienstagabend, und Oma kommt.");
     expect(pressed(at("19:00"))[0]).toBe("Es ist Dienstagabend, und Oma kommt.");
   });
 
   it("never announces the evening card as running out, or as coming next", () => {
     /* Its end is bedtime, not Oma leaving, and *gleich kommt* would be a clock time. */
-    expect(pressed(at("17:50"))).toEqual(["Es ist Dienstagnachmittag, und Oma kommt.", "Heute ist nichts mehr geplant."]);
+    expect(pressed(at("17:50"))).toEqual(["Es ist Dienstagnachmittag.", "Heute ist nichts mehr geplant."]);
     expect(pressed(at("20:20")).join(" ")).not.toContain("fertig");
   });
 

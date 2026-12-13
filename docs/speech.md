@@ -81,13 +81,15 @@ bar and never spoken as appointments that run. The first day's record ends at
 bedtime because the board's day does, not because Oma goes. Announced like a timed appointment it would say *Besuch
 ist gleich fertig* at a quarter past eight, and *gleich kommt Oma* would be a
 promise about a clock time. So the edge days are what the days between them are,
-a fact about the day. The first day says *und Oma kommt* from the morning on,
-which is the news. The last day says *und Oma fährt heute wieder* until the time
+a fact about the day. The first day says *und Oma kommt* from the time she
+arrives, and nothing about her before. Said all day, it had the board telling the
+afternoon *Heute ist Malte zu Besuch* about a Malte due at six.
+The last day says *und Oma fährt heute wieder* until the time
 she goes, and after that it says nothing about her. *Heute* comes back for that
 one clause, because on that morning it carries the news: she is still here, and
-not for the rest of the day. A stretch with a sentence of its own says it on the
-first day and on the last day until it ends. A stretch away is away from its
-first day, and the household is home at the end time on its last day, so *bald
+not for the rest of the day. A stretch with a sentence of its own says it the same
+way: on the first day from the time it begins, on the last day until it ends. A
+stretch away is away from the time it leaves, and the household is home at the end time on its last day, so *bald
 fahren wir weg* is free from that minute on to talk about the next absence.
 
 **A birthday follows the day; it does not replace it.** It used to take the whole

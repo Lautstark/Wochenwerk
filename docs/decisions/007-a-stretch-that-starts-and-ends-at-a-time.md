@@ -70,14 +70,16 @@ it is close to right.
 
 **3. The edge days are spoken as the day, not as a running appointment.** A
 visit is a fact about the day, and the day sentence already says it: *Es ist
-Sonntagnachmittag, und Oma kommt.* The first day says that all day, before
-and after six. The last day says that she leaves, *…, und Oma fährt heute
+Sonntagabend, und Oma kommt.* The first day says that from six on, and nothing
+about her before. A first version said it all day, and on the afternoon this
+was first used the board said *Heute ist Malte zu Besuch* about a Malte who
+was due at six. The last day says that she leaves, *…, und Oma fährt heute
 wieder*, until the stretch ends, and nothing about it afterwards. A stretch with
-a sentence of its own (*Heute ist Ferienlager*) says it on the first day, and on
-the last day until it ends. The *now* and *next* slots never see an edge day.
+a sentence of its own (*Heute ist Ferienlager*) says it on the first day from
+the time it begins, and on the last day until it ends. The *now* and *next* slots never see an edge day.
 Otherwise the evening card would be announced as *Besuch ist gleich fertig* at a
 quarter past eight. Saying *gleich kommt Oma* at quarter to six would also need
-a time, and speech.md bans times. A stretch away is away from the first day on,
+a time, and speech.md bans times. A stretch away is away from the time it leaves on its first day,
 and home again at the end time on the last day, so *bald fahren wir weg* is free
 to talk about the next absence from that minute.
 

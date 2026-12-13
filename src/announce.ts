@@ -228,11 +228,15 @@ const byStart = (a: Appointment, b: Appointment) =>
    them, as the fact about the day they are (ADR 007). */
 const timedOn = (week: Appointment[], date: string) => week.filter(item => item.date === date && !banded(item)).sort(byStart);
 /* What the day sentence counts as a fact of today at this minute: every all-day
-   appointment, the first day of a stretch from the morning on — the guest is
-   coming today — and its last day until the time it ends, and not after: at
-   eleven she has left, and *und Oma kommt* would be a sentence about nobody. */
+   appointment, and a stretch with times only while it is actually here — on its
+   first day from the time it arrives, on its last day until the time it ends.
+   It used to count the whole of the first day, and at four in the afternoon the
+   board said *Heute ist Malte zu Besuch* about a Malte due at six: the
+   household's own words, said as true, about an hour that had not come. Before
+   he arrives, and after Oma has gone, the day sentence is about nobody. */
 const factsOn = (week: Appointment[], date: string, now: string) =>
-  week.filter(item => item.date === date && (allDay(item) || item.part === "first" || (item.part === "last" && now < item.end!)));
+  week.filter(item => item.date === date && (allDay(item)
+    || (item.part === "first" && now >= item.start!) || (item.part === "last" && now < item.end!)));
 /* Before the first mark it is still morning: the rail leaves all four marks small
    until eight, but there is no fifth word for a child to hear at half past six. */
 const daypartOf = (now: string) => Math.max(0, daypartTimes.filter(at => snapped(at) <= snapped(now)).length - 1);
