@@ -497,17 +497,30 @@ test("a visit from one Sunday evening to the next Sunday morning is one bar, fro
   expect(evening.x).toBeGreaterThan(sunday.x + sunday.width * .6);
   expect(evening.x + evening.width).toBeGreaterThan(sunday.x + sunday.width - 2);
 
-  /* The week after: one bar from the very start of Monday to early on Sunday. */
-  await at(page, "09:30", "2026-09-08");
+  /* On the Sunday itself the rail stands in the bar's way: the evening is still
+     the last part of the day, not of the rail. */
+  await at(page, "15:00", WEEK[6]);
   await page.reload();
-  await expect(board(page).getByText("DI", { exact: true })).toBeVisible();
   await expect(bars(page)).toHaveCount(1);
-  await expect(bars(page)).toHaveClass(/span--from/);
-  await expect(cards(column(page, "SO"))).toHaveCount(0);
-  const next = await box(column(page, "SO"));
-  const fills = bars(page).locator(".span__fill");
-  await expect(fills).toHaveCount(2);
-  const morning = await box(fills.last());
-  expect(morning.x).toBeLessThan(next.x + 2);
-  expect(morning.x + morning.width).toBeLessThan(next.x + next.width * .4);
+  const today = await box(column(page, "SO"));
+  const tonight = await box(bars(page).locator(".span__fill"));
+  expect(tonight.x).toBeGreaterThan(today.x + today.width * .6);
+
+  /* The week after: one bar from the very start of Monday to early on Sunday —
+     and on that Sunday, with the rail before it, as well. */
+  for (const [time, date] of [["09:30", "2026-09-08"], ["08:00", "2026-09-13"]] as const) {
+    await at(page, time, date);
+    await page.reload();
+    await expect(board(page).getByText("DI", { exact: true })).toBeVisible();
+    await expect(bars(page)).toHaveCount(1);
+    await expect(bars(page)).toHaveClass(/span--from/);
+    await expect(cards(column(page, "SO"))).toHaveCount(0);
+    const next = await box(column(page, "SO"));
+    const fills = bars(page).locator(".span__fill");
+    await expect(fills).toHaveCount(2);
+    const morning = await box(fills.last());
+    expect(morning.x).toBeLessThan(next.x + 2);
+    expect(morning.x + morning.width).toBeLessThan(next.x + next.width * .4);
+    expect(morning.width).toBeGreaterThan(next.width * .1);
+  }
 });

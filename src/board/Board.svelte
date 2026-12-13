@@ -60,8 +60,11 @@
   type Piece = { from: number; to: number; width?: number; end?: boolean; left: boolean; right: boolean };
   const share = (time: string) =>
     Math.min(.92, Math.max(.08, (minute(time) - minute(window.from)) / (minute(window.to) - minute(window.from))));
-  function piecesOf(run: Built["runs"][number]): Piece[] {
-    const count = run.days.length, pieces: Piece[] = [];
+  /* Counted in the span's own columns, not in days: the rail stands between
+     yesterday and today and is a column of the band too, so a stretch running
+     into today spans one column more than it has days. */
+  function piecesOf(run: Built["runs"][number], count: number): Piece[] {
+    const pieces: Piece[] = [];
     const head = run.arrives ? 1 : 0, tail = run.leaves && count > head ? 1 : 0;
     if (head) pieces.push({ from: 1, to: 2, width: (1 - share(run.arrives!)) * 100, end: true, left: true, right: count === 1 && !run.after });
     if (count - head - tail > 0) pieces.push({ from: 1 + head, to: count + 1 - tail, left: !head && !run.before, right: !tail && !run.after });
@@ -160,7 +163,7 @@
             {@const over = run.days[run.days.length - 1] < b.dates[b.todayIndex]}
             {@const todayColumn = column(b, b.todayIndex)}
             {@const cut = todayColumn > first && todayColumn <= last ? todayColumn - first + 1 : 0}
-            {@const pieces = run.arrives || run.leaves ? piecesOf(run) : []}
+            {@const pieces = run.arrives || run.leaves ? piecesOf(run, last - first + 1) : []}
             <div class="span{run === litRun ? " saying" : ""}{run.before ? " span--from" : ""}{run.after ? " span--into" : ""}{over ? " gone" : ""}{pieces.length ? " span--timed" : ""}" style="grid-column:{first} / span {last - first + 1}; grid-row:{run.lane + 1}">
               {#each pieces as piece}<i class="span__fill{rounded(piece)}" style={placed(piece)}></i>{/each}
               {#if cut}{#each pieces.filter(piece => piece.from < cut) as piece}<i class="span__gone{rounded(piece)}" style={placed(piece, cut)}></i>{/each}{/if}
