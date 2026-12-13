@@ -15,7 +15,7 @@ const LAYER = 24;
 /* Deterministic scatter, so the board draws the same strip on every render. */
 const rnd = (n: number) => Math.abs(Math.sin(n * 12.9898 + 4.1414) * 43758.5453) % 1;
 
-type Month = { layer: string; edge: string; grass?: string; every: number; item: (x: number, y: number, n: number) => string };
+type Month = { layer: string; edge: string; grass?: string; deep?: number; every: number; item: (x: number, y: number, n: number) => string };
 
 const circle = (x: number, y: number, r: number, fill: string, extra = "") =>
   `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${fill}"${extra}/>`;
@@ -33,6 +33,20 @@ const flower = (x: number, y: number, petal: string) =>
   `<path d="M${x} ${y + 4}V${y - 10}" stroke="#5f9a3e" stroke-width="2.2"/>` +
   [0, 72, 144, 216, 288].map(a => circle(x + Math.cos(a / 57.3) * 5, y - 14 + Math.sin(a / 57.3) * 5, 4, petal)).join("") +
   circle(x, y - 14, 3, "#ffa53c");
+
+const GOLD = "#ffc94a", RED = "#e2453c", FIR = "#3b8a4f", DOUGH = "#cf9152", ICING = "#fff6e6";
+const tree = (x: number, y: number) =>
+  `<path d="M${x} ${y - 24}L${x + 9} ${y - 12}H${x + 5}L${x + 12} ${y - 1}H${x - 12}L${x - 5} ${y - 12}H${x - 9}Z" fill="${FIR}"/>` +
+  `<rect x="${x - 1.6}" y="${y - 1}" width="3.2" height="4" fill="#8a5a2b"/>` + star(x, y - 25, 3.6, GOLD) +
+  circle(x - 4, y - 7, 1.4, RED) + circle(x + 3, y - 14, 1.4, GOLD);
+const cookie = (x: number, y: number) => star(x, y - 8, 8.5, DOUGH) + star(x, y - 8, 3.4, ICING);
+const gift = (x: number, y: number, n: number) =>
+  `<rect x="${x - 7}" y="${y - 12}" width="14" height="12" rx="1.5" fill="${n % 8 === 2 ? RED : "#45b6f2"}"/>` +
+  `<rect x="${x - 1.3}" y="${y - 12}" width="2.6" height="12" fill="${GOLD}"/>` +
+  `<path d="M${x} ${y - 12}q-6 -6 -7 0zM${x} ${y - 12}q6 -6 7 0z" fill="${GOLD}"/>`;
+const heart = (x: number, y: number) =>
+  `<path d="M${x} ${y}C${x - 11} ${y - 8} ${x - 6} ${y - 17} ${x} ${y - 10}C${x + 6} ${y - 17} ${x + 11} ${y - 8} ${x} ${y}Z" fill="${DOUGH}"/>` +
+  `<path d="M${x - 4} ${y - 9}q4 2.5 8 0" stroke="${ICING}" stroke-width="1.3" fill="none" stroke-linecap="round"/>`;
 
 const snow = { layer: "#fbfdff", edge: "#c9d6e6" };
 const meadow = { layer: "#bfe3a0", edge: "#8fbf6a", grass: "#7fb35a" };
@@ -74,21 +88,27 @@ const months: Month[] = [
   { layer: "#b98a5e", edge: "#8f6440", every: 34, item: (x, y, n) => n % 5 === 2
     ? `<path d="M${x} ${y - 40}V${y - 30}" stroke="#6b4a2b" stroke-width="1.6"/>${circle(x, y - 22, 9, "#ffd76a", ` stroke="#ffa53c" stroke-width="2"`)}`
     : leaf(x, y - 3 - rnd(n) * 5, n, ["#8a5a2b", "#a66a36", "#c9743a"][n % 3]!) },
-  /* Dezember: Schnee mit Sternen. */
-  { ...snow, every: 120, item: (x, y, n) => star(x, y - 13 - rnd(n) * 5, 7, "#ffc94a") },
+  /* Dezember: Weihnachten im Schnee — Tanne, Sternplätzchen, Geschenk,
+     Herzplätzchen, immer in dieser Folge, und alles teilt sich Gold, damit es
+     eins ist und kein Wimmelbild. Der Schnee liegt tiefer und alles ist etwas größer
+     als in den anderen Monaten: eine Tanne braucht die Höhe, und an der Wand
+     müssen die Plätzchen noch Plätzchen sein. */
+  { ...snow, deep: 10, every: 64, item: (x, y, n) =>
+    `<g transform="translate(${x} ${LAYER + 12}) scale(1.2) translate(${-x} ${-y})">${[tree, cookie, gift, heart][n % 4]!(x, y, n)}</g>` },
 ];
 
 /** The strip for the month an ISO date falls in, as one SVG. */
 export function saum(date: string): string {
   const month = months[Number(date.slice(5, 7)) - 1]!;
-  let edge = `M0 0H${W}V${LAYER}`;
-  for (let x = W, n = 0; x > 0; x -= 36, n++) edge += `Q${x - 18} ${(LAYER + 6 + rnd(n) * 10).toFixed(1)} ${x - 36} ${LAYER}`;
+  const layer = LAYER + (month.deep ?? 0);
+  let edge = `M0 0H${W}V${layer}`;
+  for (let x = W, n = 0; x > 0; x -= 36, n++) edge += `Q${x - 18} ${(layer + 6 + rnd(n) * 10).toFixed(1)} ${x - 36} ${layer}`;
   let grass = "";
   if (month.grass) for (let x = 4, n = 0; x < W; x += 9, n++)
     grass += `M${x} ${LAYER - 2}l${(rnd(n) * 6 - 3).toFixed(1)} ${(-(8 + rnd(n + 7) * 8)).toFixed(1)}`;
   let items = "";
   for (let x = 20, n = 0; x < W; x += month.every * (.7 + rnd(n) * .6), n++)
-    items += month.item(Math.round(x), LAYER + 2 + Math.round(rnd(n + 3) * 4), n);
+    items += month.item(Math.round(x), layer + 2 + Math.round(rnd(n + 3) * 4), n);
   return `<svg viewBox="0 0 ${W} ${SAUM_H}" preserveAspectRatio="xMidYMin slice" aria-hidden="true">` +
     `<path d="${edge}Z" fill="${month.layer}" stroke="${month.edge}" stroke-width="1.4" transform="translate(0 ${SKY - 4})"/>` +
     (grass ? `<path d="${grass}" stroke="${month.grass}" stroke-width="1.8" stroke-linecap="round" fill="none" transform="translate(0 ${SKY - 4})"/>` : "") +
