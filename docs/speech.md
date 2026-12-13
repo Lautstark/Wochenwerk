@@ -90,6 +90,9 @@ Besuch* behind what is running, and *Besuch ist gleich fertig* in the last quart
 of an hour before the leaving time — said by the title, because its `speech` is
 the day's sentence and would come out as *Gleich kommt Heute ist Oma da*. Never
 addressed to the guest, and never *gleich fertig* at bedtime on the first day.
+The calendar lists these three under Ansage beside the day sentence, and each can
+be rewritten like a timed appointment's, so nothing is said that the household
+cannot see.
 The last day says *und Oma fährt heute wieder* until the time
 she goes, and after that it says nothing about her. *Heute* comes back for that
 one clause, because on that morning it carries the news: she is still here, and

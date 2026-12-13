@@ -588,10 +588,11 @@ function nowLine(running: Appointment[], now: string, household: Household, addr
    ending. Not addressed: the people on a visit are the guests, not who the
    board speaks to. Nameless, it says nothing, like every nameless appointment;
    the day sentence has said who is leaving. */
-/* The word a stretch with times is said by when it comes and when it goes: its
-   title. Not its `speech`, which on a day-long record is a whole sentence of the
-   household's own — *Heute ist Malte da.* — and would come out as *Gleich kommt
-   Heute ist Malte da* (see `dayFact`). */
+/* The word a stretch with times is said by when it comes and when it goes, where
+   the household has not rewritten those sentences: its title. Not its `speech`,
+   which on a day-long record is a whole sentence of the household's own — *Heute
+   ist Malte da.* — and would come out as *Gleich kommt Heute ist Malte da* (see
+   `dayFact`). The calendar lists these sentences under Ansage (`couldSay`). */
 const stretchWord = (item: Appointment) => item.title?.trim() || undefined;
 
 function leavingLine(week: Appointment[], today: string, now: string): Utterance[] {
@@ -837,6 +838,10 @@ export type Shape = {
   leaves?: string;
   /** The day it falls on. A day sentence names its weekday, and there are seven. */
   date?: string;
+  /** Across days with a time at an end: the word its coming and going are said
+      by — the title, since an all-day record's `speech` is a whole sentence —
+      and which of the two ends has a time (ADR 007). */
+  stretch?: { word: string; arrives: boolean; leaves: boolean };
 };
 
 /* Whether the sentences come from somewhere other than this record's own word,
@@ -847,6 +852,28 @@ export type Shape = {
 export const fromPeople = (shape: Shape) => !!(shape.birthday?.names.length || shape.visiting?.length) || shape.offering !== undefined;
 
 export function couldSay(word: string, shape: Shape = {}): Possible[] {
+  return [...daySay(word, shape), ...stretchSay(shape)];
+}
+
+/* A stretch with times comes and goes the way any appointment does, in the same
+   frames and moments, so each of these is the household's to rewrite like the
+   timed ones. Its own sentences, listed beside the day's: an editor that said
+   *Gleich kommt …* to the room and showed nothing of it would be the board
+   talking behind the household's back. */
+function stretchSay(shape: Shape): Possible[] {
+  const s = shape.stretch, word = s?.word.trim();
+  if (!s || !word) return [];
+  const line = (...parts: Part[]) => utter(...parts).text;
+  return [
+    ...(s.arrives ? [
+      { text: line(fixed(FRAMES.soon), own(word)), when: "bis 20 Minuten vor dem Kommen", moment: "soon" as const },
+      { text: line(fixed(FRAMES.after), own(word)), when: "vor dem Kommen, wenn etwas anderes läuft", moment: "after" as const },
+    ] : []),
+    ...(s.leaves ? [{ text: line(own(word), fixed(FRAMES.ending)), when: "in der Viertelstunde vor dem Gehen", moment: "ending" as const }] : []),
+  ];
+}
+
+function daySay(word: string, shape: Shape): Possible[] {
   const said = word.trim();
   const line = (...parts: Part[]) => utter(...parts).text;
   const names = (who: string[]) => listing(who, fixed(FRAMES.and2));

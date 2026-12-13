@@ -33,7 +33,9 @@
   let ownDay = $derived(s.dayLong && !fromElsewhere);
   let lines = $derived(couldSay(fromElsewhere ? "" : s.dayLong ? fact : word(), shape()));
   let dayLines = $derived(lines.filter(line => !line.moment && line.when !== "am Tag davor" && !line.when.startsWith("bis ")));
-  let rewritable = $derived(s.mode === "symbols" && !s.dayLong && !fromElsewhere);
+  /* A timed appointment's sentences, and a stretch's coming and going — which is
+     the household's to word even where its day is said from the guests. */
+  let rewritable = $derived(s.mode === "symbols" && (s.dayLong ? s.spans && !s.whole : !fromElsewhere));
 
   const shown = (line: Possible) => (rewritable && line.moment && s.said[line.moment]) || line.text;
   function keep(line: Possible, value: string) {
@@ -51,7 +53,8 @@
     const first = dayLines[0]?.text ?? "";
     return editing === "day" ? first.replace(fact, typed.trim()) : first;
   };
-  let listed = $derived(ownDay ? [] : lines);
+  /* Beside its own day sentence, a stretch with times lists its coming and going. */
+  let listed = $derived(ownDay ? lines.filter(line => line.moment) : lines);
   export const summary = () => ownDay ? fact : listed[0] ? shown(listed[0]) : "";
 
   /** What a save renders ahead of the key press: exactly what is listed here. */

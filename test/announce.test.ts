@@ -951,6 +951,20 @@ describe("a stretch that starts and ends at a time", () => {
     expect(said([named, morning, supper], at("17:50"), house([], [oma])).slice(1)).toEqual(["Gleich kommt Abendbrot.", "Gleich kommt Besuch."]);
   });
 
+  it("says its own coming and going where the household rewrote them", () => {
+    const own = { said: { soon: "Gleich ist Oma da.", ending: "Oma fährt gleich los." } };
+    expect(said([{ ...evening, title: "Besuch", ...own }, morning], at("17:50"), house([], [oma]))[1]).toBe("Gleich ist Oma da.");
+    expect(said([evening, { ...morning, title: "Besuch", ...own }], at("09:50", "2026-09-02"), house([], [oma]))[1]).toBe("Oma fährt gleich los.");
+  });
+
+  it("lists its coming and going for the calendar, only at the ends that have a time", () => {
+    const both = couldSay("Heute ist Besuch.", { allDay: true, stretch: { word: "Besuch", arrives: true, leaves: true } });
+    expect(both.filter(line => line.moment).map(line => [line.moment, line.text])).toEqual([
+      ["soon", "Gleich kommt Besuch."], ["after", "Danach kommt Besuch."], ["ending", "Besuch ist gleich fertig."]]);
+    const leaving = couldSay("Heute ist Besuch.", { allDay: true, stretch: { word: "Besuch", arrives: false, leaves: true } });
+    expect(leaving.filter(line => line.moment).map(line => line.moment)).toEqual(["ending"]);
+  });
+
   it("is gleich fertig in the last grid step of its last morning", () => {
     const named = { ...morning, title: "Besuch", symbols: [kita], speech: "Heute ist Oma da." };
     expect(said([evening, named], at("09:50", "2026-09-02"), house([], [oma]))).toEqual(

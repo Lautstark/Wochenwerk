@@ -389,13 +389,36 @@ test("a visit from one Sunday evening to the next Sunday morning is one stretch 
   await expect(again.getByLabel(/^Bis/).filter({ visible: true })).toHaveValue("10:00");
   await expect(again.getByLabel("Wiederholen")).toHaveCount(0);
 
+  /* Its coming and going are said like any appointment's, and listed under
+     Ansage to be read and rewritten like them. */
+  const fold = again.locator("details.more").filter({ has: page.locator("summary", { hasText: "Ansage" }) });
+  await fold.locator("summary").click();
+  await expect(fold.getByRole("textbox", { name: "Satz über den Tag" })).toBeVisible();
+  const soon = fold.getByRole("textbox", { name: "Satz, bis 20 Minuten vor dem Kommen" });
+  await expect(soon).toHaveValue("Gleich kommt Besuch.");
+  await expect(fold.getByRole("textbox", { name: "Satz, in der Viertelstunde vor dem Gehen" })).toHaveValue("Besuch ist gleich fertig.");
+  await soon.fill("Gleich ist Besuch da.");
+  await soon.blur();
+
   /* A day later home: the stretch moves its end and its time, and stays one. */
   await again.getByLabel("Letzter Tag").fill("2026-09-12");
   await again.getByLabel(/^Bis/).filter({ visible: true }).fill("11:00");
   await again.getByRole("button", { name: "Fertig" }).click();
   await page.getByRole("dialog", { name: "Zeitraum ändern" }).getByRole("button", { name: "Ändern" }).click();
+  /* The sentence is a change to the stretch's days like any other, and asked
+     about the way any other is. */
+  const which = page.getByRole("dialog", { name: "Mehrtägiger Termin ändern" });
+  await which.getByRole("radio", { name: /Alle Tage des Zeitraums/ }).check();
+  await which.getByRole("button", { name: /ändern$/ }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(band(page)).toContainText("bis Sa 12.9. 11:00");
+
+  /* The rewritten sentence was kept with the stretch. */
+  await band(page).click();
+  const kept = page.getByRole("dialog", { name: "Besuch" });
+  const ansage = kept.locator("details.more").filter({ has: page.locator("summary", { hasText: "Ansage" }) });
+  await ansage.locator("summary").click();
+  await expect(ansage.getByRole("textbox", { name: "Satz, bis 20 Minuten vor dem Kommen" })).toHaveValue("Gleich ist Besuch da.");
 });
 
 test("a stretch can end at a time and begin all day, with Von left empty", async ({ page }) => {

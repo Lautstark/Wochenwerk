@@ -88,7 +88,8 @@
       draft.showPeople = showPeople;
       /* Only a timed appointment that stands fixed is spoken in the four moments
          a sentence can be rewritten for. */
-      draft.said = !whole && !spans && mode === "symbols" && Object.keys(said).length ? { ...said } : undefined;
+      /* And a stretch across days with a time at an end, for its coming and going. */
+      draft.said = !whole && mode === "symbols" && Object.keys(said).length ? { ...said } : undefined;
     });
   });
 
@@ -161,6 +162,7 @@
       away: s.dayLong && s.notHome,
       /* And it ends at a time on its last morning, which the day sentence says. */
       leaves: s.spans && !s.whole && s.to ? s.spanTo : undefined,
+      ...(s.spans && !s.whole ? { stretch: { word: s.title.trim(), arrives: !!s.from, leaves: !!s.to } } : {}),
       date: draft.date,
       ...(born.length ? { birthday: { names: born.map(person => person.name), age: ages.size === 1 ? [...ages][0] : undefined } } : {}),
       ...(s.dayLong && on.length && !born.length && !draft.symbols.length ? { visiting: on.map(person => person.name) } : {}),
