@@ -24,7 +24,18 @@
     if (rest === 30) return `${hours}½ Std`;
     return `${hours} Std ${rest} Min`;
   }
-  let lasts = $derived(s.whole ? "" : lasting(minute(s.to) - minute(s.from)));
+  /* Across days it is the days and hours from the first time to the last: „6
+     Tage 16 Std" from Sunday evening to the Sunday after, which is what tells
+     somebody at a glance that the end is on the right day. */
+  const DAY = 24 * 60;
+  const daysBetween = (from: string, to: string) => Math.round((Date.parse(`${to}T00:00`) - Date.parse(`${from}T00:00`)) / 86400000);
+  function across(minutes: number): string {
+    const days = Math.floor(minutes / DAY), rest = lasting(minutes % DAY);
+    return [days ? `${days} ${days === 1 ? "Tag" : "Tage"}` : "", rest].filter(Boolean).join(" ");
+  }
+  let lasts = $derived(s.whole ? "" : s.spans
+    ? across(daysBetween(s.date, s.spanTo) * DAY + minute(s.to) - minute(s.from))
+    : lasting(minute(s.to) - minute(s.from)));
 
   /* The two edges are a shortcut, not a third thing to store: pressed means the
      time already *is* the edge of the board's day. Pressing again puts back what
@@ -41,13 +52,16 @@
     if (!atClose) { priorTo = s.to; s.to = board.to; }
     else s.to = priorTo === board.to ? clock(Math.max(minute(s.from) + 30, minute(board.to) - 60)) : priorTo;
   }
-  $effect(() => { if (s.whole && s.spanTo < s.date) s.spanTo = s.date; });
+  $effect(() => { if (s.spanTo < s.date) s.spanTo = s.date; });
 
   /* A stretch of days says where it stops in its own Bis row and has no
      Wiederholen row at all; a repetition has the row and no Bis. „vom 4. bis
      zum 6." is how somebody says four days away, and a select reading „jeden
      Tag" beside it turns them into a rule. */
-  let spanHidden = $derived(!!draft.series && !s.stretch);
+  /* A stretch that exists is a daily batch, so its `repeat` reads „daily" — and
+     asking for „none" here hid the row on every stretch there was, which left
+     where it stops nowhere to be changed. */
+  let spanShown = $derived(s.stretch || (!draft.series && s.repeat === "none"));
 
   /* „↻ jeden Tag · bis 6.9." — what an existing batch already says, from when
      it holds where this day lies before it. */
@@ -84,8 +98,12 @@
   {#if s.whole}
     <!-- A stretch only while nothing repeats: a rule's end is „Endet am", and
          the save reads the stretch only for „einmalig". -->
-    {#if !spanHidden && s.repeat === "none"}<label class="line"><span class="line__what">Bis</span><span class="line__value"><input class="field" type="date" min={s.date} bind:value={s.spanTo} /></span></label>{/if}
+    {#if spanShown}<label class="line"><span class="line__what">Bis</span><span class="line__value"><input class="field" type="date" min={s.date} bind:value={s.spanTo} /></span></label>{/if}
   {:else}
+    <!-- The same stretch with a time on each end: Von is on the Tag above, Bis on
+         the last day here. Not „Bis" itself — that is the end of the time, one
+         row down, and the sheet shows one field of that name at a time. -->
+    {#if spanShown}<label class="line"><span class="line__what">Letzter Tag</span><span class="line__value"><input class="field" type="date" min={s.date} bind:value={s.spanTo} /></span></label>{/if}
     <div class="line line--time"><span class="line__what">Uhrzeit<span class="line__aside">{lasts}</span></span><span class="line__times"><span class="line__value"><input class="field" type="time" aria-label="Von" step={board.snap * 60} bind:value={s.from} /><span class="muted">–</span><input class="field" type="time" aria-label="Bis" step={board.snap * 60} bind:value={s.to} /></span><span class="line__shortcuts">{@render shortcut(atOpen, "Aufstehen", board.from, toggleOpen)}{@render shortcut(atClose, "Schlafengehen", board.to, toggleClose)}</span></span></div>
   {/if}
   {#if !s.stretch}

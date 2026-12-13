@@ -1,8 +1,8 @@
 <script lang="ts">
   import { untrack } from "svelte";
-  import { board, bornOn, cardSays, clock, dateLabel, dayLabel, iso, minute, samePattern,
+  import { board, bornOn, cardSays, clock, dateLabel, dayLabel, edgesOn, iso, minute, samePattern,
     strays, titleOf, type Pattern, type Person, type SymbolRef } from "../model.js";
-  import { createSeries, dropSeries, editSeries, put, reachOf, remove, repattern, reshapeOf, seriesFrom, uuid } from "../db.js";
+  import { createSeries, dropSeries, editSeries, put, reachOf, remove, repattern, reshapeOf, restretch, restretchOf, seriesFrom, uuid, type Times } from "../db.js";
   import { cardById, load, shown } from "../store.svelte.js";
   import { addressee } from "../announce.js";
   import { prepare } from "../speech.js";
@@ -68,21 +68,26 @@
      every keystroke. Read first, written under untrack, so that the write of a
      field's own value back into the draft is not a dependency of itself. */
   $effect(() => {
-    const { title, speech, date, whole, from, to, notHome, showPeople, said, mode } = s;
+    const { title, speech, date, whole, from, to, notHome, showPeople, said, mode, spanTo, spans } = s;
     untrack(() => {
       draft.title = title.trim() || undefined;
       draft.speech = speech.trim() || undefined;
-      if (date) draft.date = date;
-      if (whole) { draft.start = undefined; draft.end = undefined; }
-      else { draft.start = from || "09:00"; draft.end = to || "09:30"; }
+      /* A stretch's Tag is where the stretch begins; the record in front of
+         somebody stays the day they opened. */
+      if (date && !s.stretch) draft.date = date;
+      if (whole) { draft.start = undefined; draft.end = undefined; draft.part = undefined; }
+      /* Across days the two times are the stretch's, and this one day has the
+         edge its place in it gives it — or none, in the middle (ADR 007). */
+      else if (spans) Object.assign(draft, edgesOn(draft.date, date, spanTo, from || "09:00", to || "09:30"));
+      else { draft.start = from || "09:00"; draft.end = to || "09:30"; draft.part = undefined; }
       /* Absent rather than false where it was not ticked: a flag nobody set is one
          the record does not carry, and every other optional field here is written
          the same way. */
-      draft.away = whole && notHome ? true : undefined;
+      draft.away = (whole || spans) && notHome ? true : undefined;
       draft.showPeople = showPeople;
       /* Only a timed appointment that stands fixed is spoken in the four moments
          a sentence can be rewritten for. */
-      draft.said = !whole && mode === "symbols" && Object.keys(said).length ? { ...said } : undefined;
+      draft.said = !whole && !spans && mode === "symbols" && Object.keys(said).length ? { ...said } : undefined;
     });
   });
 
@@ -124,7 +129,7 @@
      all-day appointment carrying people and no picture is the visit, and the visit
      is *defined* by having no picture. Said once somebody pressed Fertig, not
      while the sheet is still being filled in. */
-  let visiting = $derived(s.whole && draft.people.length > 0);
+  let visiting = $derived(s.dayLong && draft.people.length > 0);
   let short = $derived(s.mode === "choice" && draft.options.length < 2);
   let bare = $derived(s.mode === "symbols" && !draft.symbols.length && !visiting);
   $effect(() => { s.canSave = !short && !bare; });
@@ -151,11 +156,13 @@
         ? { offering: draft.options.map(id => cardSays(shown().cards.get(id)) ?? "") }
         : {}),
       picked: !!draft.chosen,
-      allDay: s.whole,
-      away: s.whole && s.notHome,
+      allDay: s.dayLong,
+      away: s.dayLong && s.notHome,
+      /* And it ends at a time on its last morning, which the day sentence says. */
+      leaves: s.spans && !s.whole ? s.spanTo : undefined,
       date: draft.date,
       ...(born.length ? { birthday: { names: born.map(person => person.name), age: ages.size === 1 ? [...ages][0] : undefined } } : {}),
-      ...(s.whole && on.length && !born.length && !draft.symbols.length ? { visiting: on.map(person => person.name) } : {}),
+      ...(s.dayLong && on.length && !born.length && !draft.symbols.length ? { visiting: on.map(person => person.name) } : {}),
     };
   };
   let saidState = $derived.by(() => {
@@ -200,7 +207,7 @@
        is already waiting through, and a child pressing a key is not. Not awaited
        — the sheet closes and the cache fills behind it. */
     void prepare(sayings?.sentences() ?? []);
-    if (!s.whole && minute(draft.end!) <= minute(draft.start!)) draft.end = clock(minute(draft.start!) + board.snap);
+    if (!s.whole && !s.spans && minute(draft.end!) <= minute(draft.start!)) draft.end = clock(minute(draft.start!) + board.snap);
     /* What the child already picked is only wrong if it is no longer on offer.
        Clearing it on every save threw away an answer that was still good. */
     if (s.mode === "symbols") { draft.options = []; draft.chosen = undefined; }
@@ -213,9 +220,32 @@
        days other than this one, and an answer given on Monday is not an answer
        for Tuesday. */
     const { id: _id, date: _date, series: _batch, chosen: _chosen, updatedAt: _at, ...shape } = plain;
+    /* A stretch's days carry no time of their own: the stretch has two, and each
+       day takes its edge from where it stands (ADR 007). Written across the
+       batch, this day's edge would land on every day of it. */
+    if (s.spans) { delete shape.start; delete shape.end; delete shape.part; }
+    const times: Times = s.whole ? {} : { arrives: s.from, leaves: s.to };
     const batch = s.batch;
 
-    if (batch) {
+    if (batch && s.stretch) {
+      /* Where it starts, where it stops and at what time, changed as a stretch
+         and never split: a later first day is a shorter visit, not „ab hier". */
+      const from = s.date, until = s.spanTo < s.date ? s.date : s.spanTo;
+      if (from !== batch.from || until !== batch.until || times.arrives !== batch.arrives || times.leaves !== batch.leaves) {
+        const dropping = await restretchOf(batch.id, from, until);
+        if (dropping.length) {
+          const own = dropping.filter(item => strays(item, { ...plain, start: item.start, end: item.end })).length;
+          const sure = await confirmDialog({
+            title: "Zeitraum ändern", danger: true, confirmLabel: "Ändern",
+            body: `${dropping.length} ${dropping.length === 1 ? "Tag fällt" : "Tage fallen"} weg${own ? `, ${own} davon mit eigenen Änderungen` : ""}.`,
+          });
+          if (!sure) return;
+        }
+        await restretch(batch.id, from, until, times);
+        /* The day that was opened may be one the stretch no longer reaches. */
+        if (plain.date < from || plain.date > until) { handle.close(); return s.done(); }
+      }
+    } else if (batch) {
       const pattern: Pattern = s.repeat === "weekly" ? { kind: "weekly", weekdays: [...s.weekly].sort((one, other) => one - other) }
         : s.repeat === "yearly" ? { kind: "yearly" } : { kind: "daily" };
       const stop = (s.stretch ? s.spanTo : s.until) || batch.until;
@@ -252,7 +282,10 @@
     if (s.existing && plain.series) {
       /* Only what the appointment itself says is a change over the batch. A rule
          changed and nothing else is one answer already given. */
-      if (!strays(plain, s.appointment) && plain.date === s.anchor) { handle.close(); return s.done(); }
+      /* A stretch's day has just been given the edge its new times give it, and
+         that is the stretch changing, not this day. */
+      const before = s.stretch ? { ...s.appointment, start: plain.start, end: plain.end } : s.appointment;
+      if (!strays(plain, before) && plain.date === s.anchor) { handle.close(); return s.done(); }
       const counts = { from: (await reachOf(plain.series, s.anchor)).length, all: (await reachOf(plain.series)).length };
       /* The day is the one thing a change over a batch cannot carry: which days a
          batch falls on is what its rule says, and that is a row further up. */
@@ -275,14 +308,14 @@
     if (!plain.series) {
       /* A multi-day all-day appointment is a daily batch: one record per day, the
          same mechanism a weekly Kita uses, only shorter. */
-      const spans = s.whole && s.spanTo > plain.date && s.repeat === "none";
+      const spans = s.spans;
       if (spans || s.repeat !== "none") {
         const pattern: Pattern = spans ? { kind: "daily" }
           : s.repeat === "weekly" ? { kind: "weekly", weekdays: $state.snapshot(s.weekly) } : s.repeat === "yearly" ? { kind: "yearly" } : { kind: "daily" };
         const stop = spans ? s.spanTo : (s.until || plain.date);
         const from = plain.date;
-        if (s.existing) await seriesFrom({ ...plain, ...shape }, pattern, stop);
-        else await createSeries(pattern, from, stop < from ? from : stop, shape);
+        if (s.existing) await seriesFrom({ ...plain, ...shape }, pattern, stop, spans ? times : {});
+        else await createSeries(pattern, from, stop < from ? from : stop, shape, spans ? times : {});
         handle.close();
         return s.done();
       }

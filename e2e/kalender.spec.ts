@@ -348,6 +348,57 @@ test("an all-day appointment stands in the ganztags row rather than in the colum
   expect((await box(bar)).y + (await box(bar)).height).toBeLessThanOrEqual(seven.y + 1);
 });
 
+test("a visit from one Sunday evening to the next Sunday morning is one stretch with a time at each end", async ({ page }) => {
+  /* ADR 007: Tag and Von are the evening it starts, Letzter Tag and Bis the
+     morning it ends. */
+  await openCalendar(page);
+  const sheet = await newAppointment(page);
+  await titleOf(sheet).fill("Besuch");
+  await sheet.getByLabel("Tag", { exact: true }).fill(WEEK[6]);
+  await sheet.getByLabel("Ganztägig").uncheck();
+  await sheet.getByLabel("Letzter Tag").fill("2026-09-13");
+  await sheet.getByLabel("Von", { exact: true }).fill("18:00");
+  await sheet.getByLabel(/^Bis/).filter({ visible: true }).fill("10:00");
+  /* Days and hours, so the end is visibly on the right day. */
+  await expect(sheet.getByText("6 Tage 16 Std")).toBeVisible();
+  await pickSymbol(sheet, "Besuch");
+  await sheet.getByRole("button", { name: "Fertig" }).click();
+  await expect(sheet).toBeHidden();
+
+  /* This week: only the evening, in the column under the hours. */
+  const evening = inWeek(page, "Besuch");
+  await expect(evening).toHaveCount(1);
+  const seven = await box(week(page).getByText("07:00", { exact: true }));
+  expect((await box(evening)).y).toBeGreaterThan(seven.y);
+  await expect(evening).toHaveAttribute("title", "Besuch · ab 18:00");
+
+  /* The week after: the bar over Monday to Saturday, and the morning on Sunday. */
+  await page.getByRole("button", { name: "›" }).click();
+  await expect(page.getByText("7.9. – 13.9. 2026")).toBeVisible();
+  await expect(inWeek(page, "Besuch")).toHaveCount(2);
+  const morning = week(page).locator("[title='Besuch · bis 10:00']");
+  await expect(morning).toHaveCount(1);
+
+  /* Opened from any of its days, it is the stretch: from where it starts to
+     where it stops, at the two times. */
+  await morning.click();
+  const again = page.getByRole("dialog", { name: "Besuch" });
+  await expect(again.getByLabel("Tag", { exact: true })).toHaveValue(WEEK[6]);
+  await expect(again.getByLabel("Letzter Tag")).toHaveValue("2026-09-13");
+  await expect(again.getByLabel("Von", { exact: true })).toHaveValue("18:00");
+  await expect(again.getByLabel(/^Bis/).filter({ visible: true })).toHaveValue("10:00");
+  await expect(again.getByLabel("Wiederholen")).toHaveCount(0);
+
+  /* A day later home: the stretch moves its end and its time, and stays one. */
+  await again.getByLabel("Letzter Tag").fill("2026-09-12");
+  await again.getByLabel(/^Bis/).filter({ visible: true }).fill("11:00");
+  await again.getByRole("button", { name: "Fertig" }).click();
+  await page.getByRole("dialog", { name: "Zeitraum ändern" }).getByRole("button", { name: "Ändern" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(week(page).locator("[title='Besuch · bis 11:00']")).toHaveCount(1);
+  await expect(week(page).locator("[title='Besuch · bis 10:00']")).toHaveCount(0);
+});
+
 test("an empty day of the ganztags row is a button, and the keyboard reaches it", async ({ page }) => {
   await openCalendar(page);
   const thursday = week(page).getByRole("button", { name: "Ganztägig am 3.9. anlegen" });

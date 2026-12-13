@@ -88,6 +88,14 @@ export type Appointment = {
   away?: boolean;
   /** Which batch this was created in, if any. A label, never a rule. */
   series?: string;
+  /** The first or the last day of a stretch that starts or ends at a time. */
+  /* Such a day is drawn as a timed card, and its other edge is filled in with
+     the board's own: the evening of the first day runs until bedtime, the
+     morning of the last day starts at getting up. This says that the
+     filled-in edge is not an end — the guest does not leave at bedtime — so the
+     announcement speaks the day as a fact rather than as an appointment that
+     runs out. See ADR 007. */
+  part?: "first" | "last";
   updatedAt: number;
 };
 export const allDay = (appointment: Appointment) => !appointment.start;
@@ -95,7 +103,9 @@ export const allDay = (appointment: Appointment) => !appointment.start;
 export type Moment = "now" | "ending" | "soon" | "after";
 export type Said = Partial<Record<Moment, string>>;
 /** A day the household spends somewhere else. */
-export const notAtHome = (appointment: Appointment) => allDay(appointment) && !!appointment.away;
+/* The edge days of a timed stretch count: we leave on the first and come back on
+   the last, and the announcement asks which part of the last day is still away. */
+export const notAtHome = (appointment: Appointment) => (allDay(appointment) || !!appointment.part) && !!appointment.away;
 
 /* A series records how a batch of appointments was made — the pattern and how far
    it ran — so they can be listed, extended and cleared away together. It is not
@@ -125,7 +135,31 @@ export type Shape = Omit<Appointment, "id" | "date" | "series" | "chosen" | "upd
  * thirty years, for the same reason. */
 export type Series = { id: string; pattern: Pattern; from: string; until: string; shape: Shape;
   /** Dates the rule covers that were removed one at a time. */
-  skipped: string[]; allDay: boolean; createdAt: number; updatedAt: number };
+  skipped: string[]; allDay: boolean;
+  /** A stretch's time on its first day and on its last. Absent: all day. ADR 007. */
+  arrives?: string; leaves?: string;
+  createdAt: number; updatedAt: number };
+
+/* What a day of a stretch is, given where the stretch begins and ends and at what
+   time. The middle is all day. The first day runs from the time it arrives until
+   the board's evening; the last day from the board's morning until the time it
+   leaves. Both edges are filled in rather than left open, so that every reader
+   that has ever drawn a timed card can draw these, including one that has never
+   heard of a stretch with times (ADR 007). A stretch of one day is just a timed
+   appointment. Whatever edge is past the board's window is widened just enough
+   to leave one grid step. */
+export function edgesOn(date: string, first: string, last: string, arrives?: string, leaves?: string): Pick<Appointment, "start" | "end" | "part"> {
+  const opens = date === first && !!arrives, closes = date === last && !!leaves;
+  if (opens && closes) return { start: arrives, end: minute(leaves!) > minute(arrives!) ? leaves : clock(minute(arrives!) + board.snap), part: undefined };
+  if (opens) return { start: arrives, end: clock(Math.max(minute(board.to), snapped(arrives!) + board.snap)), part: "first" };
+  if (closes) return { start: clock(Math.min(minute(board.from), Math.max(0, snapped(leaves!) - board.snap))), end: leaves, part: "last" };
+  return { start: undefined, end: undefined, part: undefined };
+}
+/* Only what a day actually has: a middle day carries no `start: undefined`, so
+   it compares and merges like every all-day day written before this. */
+const timesOf = (series: Series, date: string) => series.arrives || series.leaves
+  ? Object.fromEntries(Object.entries(edgesOn(date, series.from, series.until, series.arrives, series.leaves))
+      .filter(([, value]) => value !== undefined)) : {};
 
 /* A derived occurrence has no record and so has no identity of its own — this is a
    handle for the week on screen, and deliberately not a UUID, so that anything
@@ -149,7 +183,7 @@ export function expand(series: Series, from: string, to: string): Appointment[] 
   const skipped = new Set(series.skipped);
   return occurrences(series.pattern, start, stop)
     .filter(date => date >= from && !skipped.has(date))
-    .map(date => ({ ...structuredClone(series.shape), id: occurrenceId(series.id, date), date, series: series.id, updatedAt: series.updatedAt }));
+    .map(date => ({ ...structuredClone(series.shape), ...timesOf(series, date), id: occurrenceId(series.id, date), date, series: series.id, updatedAt: series.updatedAt }));
 }
 export const samePattern = (a: Pattern, b: Pattern): boolean =>
   a.kind === b.kind && (a.kind !== "weekly" || (b.kind === "weekly"
@@ -275,7 +309,9 @@ export function runsOf(appointments: Appointment[], dates: string[], series: Map
      previous week. A day deleted from the rule is not drawn either, and the
      rule's own `skipped` says so. A day edited out there would break the run
      anyway (see `sameThing`), so the rule is the whole answer. */
-  const draws = (rule: Series, date: string) => expand(rule, date, date).length > 0;
+  /* And whether that neighbour is part of the bar at all: the first evening of a
+     stretch with times is a card in the column, not a day of the bar. */
+  const draws = (rule: Series, date: string) => expand(rule, date, date).some(allDay);
   const next = (date: string, by: number) => iso(addDays(new Date(`${date}T00:00`), by));
   for (const run of runs) {
     const rule = run.appointment.series ? series.get(run.appointment.series) : undefined;

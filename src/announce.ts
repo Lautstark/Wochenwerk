@@ -40,6 +40,11 @@ const FRAMES = {
   yearsOld: "Jahre alt.",
   visits: "kommt",
   visit: "kommen",
+  /* The last morning of a visit that ends at a time (ADR 007). *Heute* is the
+     word the day sentence otherwise leaves out, and here it carries the news:
+     the guest is still here, and not for the rest of today. */
+  leaves: "fährt heute wieder",
+  leave: "fahren heute wieder",
   and2: "und",
   comma: ",",
   /* Between two sentences of one utterance. A recorded pause, like the comma. */
@@ -214,7 +219,19 @@ const tie = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 const byStart = (a: Appointment, b: Appointment) =>
   snapped(a.start!) - snapped(b.start!) || snapped(a.end!) - snapped(b.end!)
   || tie(a.title ?? "", b.title ?? "") || tie(a.id, b.id);
-const timedOn = (week: Appointment[], date: string) => week.filter(item => item.date === date && !allDay(item)).sort(byStart);
+/* The first evening and the last morning of a stretch with times are drawn as
+   cards, and they are not appointments that start and run out: the evening card
+   ends at bedtime because the board's day does, not because the guest goes. So
+   they are never *now* or *next* — *Besuch ist gleich fertig* at a quarter past
+   eight would be the board making that mistake out loud. The day sentence says
+   them, as the fact about the day they are (ADR 007). */
+const timedOn = (week: Appointment[], date: string) => week.filter(item => item.date === date && !allDay(item) && !item.part).sort(byStart);
+/* What the day sentence counts as a fact of today at this minute: every all-day
+   appointment, the first day of a stretch from the morning on — the guest is
+   coming today — and its last day until the time it ends, and not after: at
+   eleven she has left, and *und Oma kommt* would be a sentence about nobody. */
+const factsOn = (week: Appointment[], date: string, now: string) =>
+  week.filter(item => item.date === date && (allDay(item) || item.part === "first" || (item.part === "last" && now < item.end!)));
 /* Before the first mark it is still morning: the rail leaves all four marks small
    until eight, but there is no fifth word for a child to hear at half past six. */
 const daypartOf = (now: string) => Math.max(0, daypartTimes.filter(at => snapped(at) <= snapped(now)).length - 1);
@@ -385,7 +402,7 @@ export function announce(week: Appointment[], at: Date, household: Household, { 
      at a grandmother's is about the second day of the stretch we are standing
      in — a sentence about nothing, and hardest to notice on that day of all days,
      because everything else in the announcement is right. */
-  const elsewhere = week.some(item => item.date === today && notAtHome(item));
+  const elsewhere = factsOn(week, today, now).some(notAtHome);
   return [dayLine(week, at, now, household),
     ...weatherLine(weather),
     ...(yields ? [] : nowLine(running, now, household, together)),
@@ -464,7 +481,7 @@ export function weatherSentences(): string[] {
    never reach. A birthday and a visit are the shapes product.md names; anything
    else all-day is said by its own spoken word or not at all. */
 function dayLine(week: Appointment[], at: Date, now: string, household: Household): Utterance {
-  const facts = week.filter(item => item.date === iso(at) && allDay(item));
+  const facts = factsOn(week, iso(at), now);
   const dayWord = `${WEEKDAYS[(at.getDay() + 6) % 7]}${DAYPARTS[daypartOf(now)]}`;
   /* A birthday follows the day rather than replacing it. It used to take the
      whole sentence, and then the one press that always begins *Es ist …* began
@@ -515,9 +532,11 @@ function birthdayClause(facts: Appointment[], household: Household): Part[] {
 function visitClause(facts: Appointment[], household: Household): Part[] {
   for (const fact of facts) {
     const guests = peopleOn(fact, household);
-    if (guests.length && !fact.symbols.length && !guests.some(person => bornOn(person, fact.date)))
+    if (guests.length && !fact.symbols.length && !guests.some(person => bornOn(person, fact.date))) {
+      const leaving = fact.part === "last";
       return listing(guests.map(person => person.name), fixed(FRAMES.and2))
-        .concat(fixed(guests.length > 1 ? FRAMES.visit : FRAMES.visits));
+        .concat(fixed(guests.length > 1 ? (leaving ? FRAMES.leave : FRAMES.visit) : (leaving ? FRAMES.leaves : FRAMES.visits)));
+    }
   }
   return [];
 }
@@ -765,6 +784,9 @@ export type Shape = {
   birthday?: { names: string[]; age?: number };
   /** All-day, carrying people and no symbol: a guest. Also said from the person. */
   visiting?: string[];
+  /** The last day, where a stretch ends at a time on it: a guest is said to
+      leave that day, under that day's own name. */
+  leaves?: string;
   /** The day it falls on. A day sentence names its weekday, and there are seven. */
   date?: string;
 };
@@ -784,9 +806,10 @@ export function couldSay(word: string, shape: Shape = {}): Possible[] {
      it — so an all-day fact has four of them and not one. Listing a single
      specimen meant printing a Tuesday under a Thursday appointment, which is two
      wrong words in the one sentence a person was reading to check the words. */
-  const days = shape.date
-    ? DAYPARTS.map((part, index) => ({ word: `${WEEKDAYS[(new Date(`${shape.date}T00:00`).getDay() + 6) % 7]}${part}`, when: DAYPART_WHEN[index]! }))
+  const dayWords = (date: string | undefined) => date
+    ? DAYPARTS.map((part, index) => ({ word: `${WEEKDAYS[(new Date(`${date}T00:00`).getDay() + 6) % 7]}${part}`, when: DAYPART_WHEN[index]! }))
     : [];
+  const days = dayWords(shape.date);
 
   /* Said from the people, whatever the word is — so these come first and the
      word never reaches them. */
@@ -800,11 +823,14 @@ export function couldSay(word: string, shape: Shape = {}): Possible[] {
       when: day.when,
     }));
   }
-  if (shape.visiting?.length) return days.map(day => ({
-    text: line(fixed(FRAMES.day), fixed(day.word), fixed(FRAMES.and), ...names(shape.visiting!),
-      fixed(shape.visiting!.length > 1 ? FRAMES.visit : FRAMES.visits)),
-    when: day.when,
-  }));
+  if (shape.visiting?.length) {
+    const many = shape.visiting.length > 1;
+    const visit = (word: string, frame: string, when: string) => ({
+      text: line(fixed(FRAMES.day), fixed(word), fixed(FRAMES.and), ...names(shape.visiting!), fixed(frame)), when });
+    return [...days.map(day => visit(day.word, many ? FRAMES.visit : FRAMES.visits, day.when)),
+      /* The last morning of a stretch that ends at a time, until it ends. */
+      ...dayWords(shape.leaves).map(day => visit(day.word, many ? FRAMES.leave : FRAMES.leaves, `am letzten Tag ${day.when}`))];
+  }
 
   /* A choice that nothing has picked says only that there is something to pick,
      and names the cards rather than itself. Until then it is not an appointment

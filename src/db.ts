@@ -1,7 +1,7 @@
 import { openDB, type DBSchema, type IDBPDatabase } from "idb";
 import { adopt, adopted, type Cursor, file, type Filed, isBarred, isStore, type Kind, KINDS, look, pushKind, readKind, readOne, stamps, unfile } from "./folder.js";
 import { equal, merge3 } from "./merge.js";
-import { addDays, cameFrom, expand, iso, isDerived, notAtHome, occurrences, type Card, type Appointment, type Pattern, type Person, type Series, type Settings, type Shape, type SymbolRef } from "./model.js";
+import { addDays, cameFrom, edgesOn, expand, iso, isDerived, notAtHome, occurrences, type Card, type Appointment, type Pattern, type Person, type Series, type Settings, type Shape, type SymbolRef } from "./model.js";
 import { changes } from "@lautstark/werkzeuge/changed";
 
 /* IndexedDB through `idb`, a store per kind with real indexes — the family's
@@ -942,11 +942,24 @@ export async function setBirthday(person: Person, birthday: string | undefined):
 /* Creating a series writes the rule and nothing else. What used to be three
    thousand records is one, and the days it covers are worked out when they are
    read. */
-export async function createSeries(pattern: Pattern, from: string, until: string, shape: Shape): Promise<string> {
+export async function createSeries(pattern: Pattern, from: string, until: string, shape: Shape, times: Times = {}): Promise<string> {
   const id = uuid(), now = Date.now();
-  await keep("series", { id, pattern, from, until, shape, skipped: [], allDay: !shape.start, createdAt: now, updatedAt: now });
+  await keep("series", { id, pattern, from, until, shape: untimed(shape, times), skipped: [], allDay: !shape.start || timed(times),
+    ...ownTimes(times), createdAt: now, updatedAt: now });
   return id;
 }
+
+/* A stretch's two times, where it has them (ADR 007). They are the stretch's and
+   not its days', so a shape written with them carries no time of its own: the
+   days are all-day, and `expand` gives the first and the last their edge. */
+export type Times = { arrives?: string; leaves?: string };
+const timed = (times: Times) => !!(times.arrives || times.leaves);
+const ownTimes = (times: Times): Times => Object.fromEntries(Object.entries(times).filter(([, value]) => value)) as Times;
+const untimed = (shape: Shape, times: Times): Shape => {
+  if (!timed(times)) return shape;
+  const { start: _start, end: _end, part: _part, ...rest } = shape;
+  return rest;
+};
 
 /* Turning an appointment that already exists into a batch keeps the record rather
    than dissolving it: its id is what the week on screen already holds, and a choice
@@ -954,13 +967,16 @@ export async function createSeries(pattern: Pattern, from: string, until: string
 
    A pattern that does not fall on this appointment's own weekday leaves it behind:
    what was asked for is the batch, not the batch and the appointment. */
-export async function seriesFrom(appointment: Appointment, pattern: Pattern, until: string): Promise<string> {
+export async function seriesFrom(appointment: Appointment, pattern: Pattern, until: string, times: Times = {}): Promise<string> {
   const id = uuid(), now = Date.now();
   const stop = until < appointment.date ? appointment.date : until;
   const covered = occurrences(pattern, appointment.date, appointment.date).length > 0;
-  await keep("series", { id, pattern, from: appointment.date, until: stop, shape: shapeOf(appointment),
-    skipped: [], allDay: !appointment.start, createdAt: now, updatedAt: now });
-  if (covered) await keep("appointments", { ...appointment, series: id, updatedAt: now });
+  await keep("series", { id, pattern, from: appointment.date, until: stop, shape: untimed(shapeOf(appointment), times),
+    skipped: [], allDay: !appointment.start || timed(times), ...ownTimes(times), createdAt: now, updatedAt: now });
+  /* The record stays as the first day — with times, the first day of a stretch,
+     which is the evening it arrives and not the hour it was planned as. */
+  const first = timed(times) ? { ...appointment, ...edgesOn(appointment.date, appointment.date, stop, times.arrives, times.leaves) } : appointment;
+  if (covered) await keep("appointments", { ...first, series: id, updatedAt: now });
   else await dropRecord("appointments", appointment.id);
   return id;
 }
@@ -982,7 +998,7 @@ export async function dropSeries(series: string, from?: string): Promise<number>
     if (!from || appointment.date >= from) await dropRecord("appointments", appointment.id);
   }
   if (!from || from <= record.from) await dropRecord("series", series);
-  else await keep("series", { ...record, until: dayBefore(from),
+  else await keep("series", { ...withoutTime(record, "leaves"), until: dayBefore(from),
     skipped: record.skipped.filter(date => date < from), updatedAt: Date.now() });
   return touched.length;
 }
@@ -1036,13 +1052,13 @@ export async function repattern(series: string, pattern: Pattern, from: string, 
       skipped: record.skipped.filter(date => date >= from && date <= stop), updatedAt: now });
     return change;
   }
-  await keep("series", { ...record, until: dayBefore(from), skipped: record.skipped.filter(date => date < from), updatedAt: now });
+  await keep("series", { ...withoutTime(record, "leaves"), until: dayBefore(from), skipped: record.skipped.filter(date => date < from), updatedAt: now });
   const id = uuid();
   /* The days deleted after the cut go with the half that now covers them, as
      they do in the branch above and in `editSeries`. A new half that started
      with none drew every one of them again — a Kita day that fell away came
      back the moment somebody added a Friday. */
-  await keep("series", { ...record, id, pattern, from, until: stop,
+  await keep("series", { ...withoutTime(record, "arrives"), id, pattern, from, until: stop,
     skipped: record.skipped.filter(date => date >= from && date <= stop), createdAt: now, updatedAt: now });
   for (const appointment of await overridesOf(series)) {
     if (appointment.date >= from) await keep("appointments", { ...appointment, series: id, updatedAt: now });
@@ -1062,11 +1078,12 @@ export async function editSeries(series: string, change: Partial<Appointment>, f
   const shape = { ...record.shape, ...shapeOf({ ...record.shape, ...change } as Appointment) };
   const target = !from || from <= record.from ? series : uuid();
 
-  if (target === series) await keep("series", { ...record, shape, allDay: !shape.start, updatedAt: now });
+  const allDay = !shape.start || timed(record);
+  if (target === series) await keep("series", { ...record, shape, allDay, updatedAt: now });
   else {
-    await keep("series", { ...record, until: dayBefore(from!), skipped: record.skipped.filter(date => date < from!), updatedAt: now });
+    await keep("series", { ...withoutTime(record, "leaves"), until: dayBefore(from!), skipped: record.skipped.filter(date => date < from!), updatedAt: now });
     await keep("series", { id: target, pattern: record.pattern, from: from!, until: record.until, shape,
-      skipped: record.skipped.filter(date => date >= from!), allDay: !shape.start, createdAt: now, updatedAt: now });
+      skipped: record.skipped.filter(date => date >= from!), allDay, ...ownTimes({ leaves: record.leaves }), createdAt: now, updatedAt: now });
   }
   for (const appointment of await overridesOf(series)) {
     if (from && appointment.date < from) continue;
@@ -1080,6 +1097,44 @@ export async function editSeries(series: string, change: Partial<Appointment>, f
       date: appointment.date, series: target, updatedAt: now });
   }
   return touched.length;
+}
+
+/* A cut leaves each half with the time that is still true of it (ADR 007): the
+   half before the cut keeps the evening it began on and ends all day, because its
+   new last day is not the day anybody leaves; the half after keeps the morning
+   it ends on and begins all day. */
+function withoutTime(record: Series, time: "arrives" | "leaves"): Series {
+  const { [time]: _gone, ...rest } = record;
+  return rest;
+}
+
+/* A stretch of days is changed as what it is: where it starts, where it stops,
+   and at what time on each of those two days. Not through `repattern`, which
+   reads a later start as „ab hier" and splits — right for a rule, and for four
+   days at a grandmother's a second stretch nobody asked for.
+
+   Asked first and applied second, like a reshape, so what falls away can be
+   counted in front of somebody before it goes. */
+export async function restretchOf(series: string, from: string, until: string): Promise<Appointment[]> {
+  return (await inSeries(series)).filter(appointment => appointment.date < from || appointment.date > until);
+}
+export async function restretch(series: string, from: string, until: string, times: Times): Promise<void> {
+  const record = await (await db()).get("series", series);
+  if (!record) return;
+  const stop = until < from ? from : until, now = Date.now();
+  const { arrives: _arrives, leaves: _leaves, ...rest } = record;
+  await keep("series", { ...rest, ...ownTimes(times), from, until: stop, shape: untimed(record.shape, times),
+    skipped: record.skipped.filter(date => date >= from && date <= stop), updatedAt: now });
+  /* The days somebody edited move with it: outside the stretch they are gone,
+     inside it they take the edge their day now has — the evening that used to
+     be the first is an ordinary day of the bar once the stretch starts earlier. */
+  for (const appointment of await overridesOf(series)) {
+    if (appointment.date < from || appointment.date > stop) { await dropRecord("appointments", appointment.id); continue; }
+    const edges = edgesOn(appointment.date, from, stop, times.arrives, times.leaves);
+    if (edges.start === appointment.start && edges.end === appointment.end && edges.part === appointment.part) continue;
+    const { start: _start, end: _end, part: _part, ...day } = appointment;
+    await keep("appointments", { ...day, ...Object.fromEntries(Object.entries(edges).filter(([, value]) => value)), updatedAt: now });
+  }
 }
 
 /* The store stimmquelle's `remember` keeps spoken audio in. It owns the name —

@@ -96,8 +96,15 @@
 {#snippet card(b: Built, placed: ReturnType<typeof place>[number])}
   {@const a = placed.appointment}
   {@const offered = offeredOf(b, a)}
-  <div class={["card", past(b, a) ? "past" : "", current(b, a) ? "current" : "", undecided(a) ? "open" : "", placed.lanes > 1 ? "parallel" : "", view.lit === a.id ? "saying" : ""].filter(Boolean).join(" ")}
-       style={boxOf(placed)} data-id={a.id}><span class="icons">{#if undecided(a)}<span class="ask" aria-hidden="true">?</span><span class="offers" style="--count:{Math.max(1, offered.length)}">{#each offered as symbol}<span class="icon">{@render picture(b, symbol)}</span>{/each}</span>{:else}{#each itemsOf(b, a) as item}<span class="icon">{#if item.symbol}{@render picture(b, item.symbol)}{:else}<span class="missing">{item.name}</span>{/if}</span>{/each}{/if}</span>{#if a.showPeople && a.people.length}{@render faces(b, a.people)}{/if}</div>
+  {@const items = itemsOf(b, a)}
+  <!-- The first evening and the last morning of a stretch with times are cards
+       of the bar that runs between them (ADR 007): flat on the edge where the
+       stretch goes on into the next day or came from the one before, and carrying
+       the people the way the bar does. A guest with no picture is the guest's
+       face, large, where a picture would be — a card with nothing in the middle
+       and a small face in its corner says nothing across a room. -->
+  <div class={["card", past(b, a) ? "past" : "", current(b, a) ? "current" : "", undecided(a) ? "open" : "", placed.lanes > 1 ? "parallel" : "", view.lit === a.id ? "saying" : "", a.part === "first" ? "goes-on" : "", a.part === "last" ? "came" : ""].filter(Boolean).join(" ")}
+       style={boxOf(placed)} data-id={a.id}><span class="icons">{#if undecided(a)}<span class="ask" aria-hidden="true">?</span><span class="offers" style="--count:{Math.max(1, offered.length)}">{#each offered as symbol}<span class="icon">{@render picture(b, symbol)}</span>{/each}</span>{:else if a.part && !items.length}{#each shownOf(a.people).shown as id}<span class="icon guest">{@render avatar(b, id, false)}</span>{/each}{:else}{#each items as item}<span class="icon">{#if item.symbol}{@render picture(b, item.symbol)}{:else}<span class="missing">{item.name}</span>{/if}</span>{/each}{/if}</span>{#if (a.showPeople || (a.part && items.length)) && a.people.length}{@render faces(b, a.people)}{/if}</div>
 {/snippet}
 
 {#if built}

@@ -479,3 +479,38 @@ test("where Open-Meteo cannot be reached the board shows nothing rather than an 
   await page.keyboard.press("Space");
   await expect.poll(() => spoken(page)).toEqual(["Es ist Dienstagmorgen.", "Jetzt ist Kindergarten.", "Danach kommt Turnen."]);
 });
+
+test("a visit from one Sunday evening to the next Sunday morning is an evening, a bar and a morning", async ({ page }) => {
+  /* ADR 007. The guest has no picture: what stands on her cards is her face. */
+  const oma = person("Oma");
+  const visit: Series = { id: "besuch", pattern: { kind: "daily" }, from: WEEK[6], until: "2026-09-13", allDay: true,
+    arrives: "18:00", leaves: "10:00", skipped: [], createdAt: 0, updatedAt: 0,
+    shape: { symbols: [], options: [], people: [oma.id], showPeople: false } };
+  await openBoard(page, { series: [visit], people: [oma], appointments: [kita(WEEK[1])] });
+  /* The week it starts in: no bar, and on Sunday one card from the evening down
+     to the end of the day, flat at the bottom because it goes on. */
+  await expect(bars(page)).toHaveCount(0);
+  const sunday = cards(column(page, "SO"));
+  await expect(sunday).toHaveCount(1);
+  await expect(sunday).toHaveClass(/goes-on/);
+  await expect(sunday.locator(".face")).toHaveCount(1);
+  const day = await box(column(page, "SO").locator(".track"));
+  const evening = await box(sunday);
+  expect(evening.y).toBeGreaterThan(day.y + day.height * .6);
+  expect(evening.y + evening.height).toBeGreaterThan(day.y + day.height - 8);
+
+  /* The week after, on its Tuesday: the bar over Monday to Saturday, and the
+     morning on Sunday from the top of the day down to ten. */
+  await at(page, "09:30", "2026-09-08");
+  await page.reload();
+  await expect(board(page).getByText("DI", { exact: true })).toBeVisible();
+  await expect(bars(page)).toHaveCount(1);
+  await expect(bars(page)).not.toHaveClass(/span--from/);
+  await expect(cards(column(page, "MO"))).toHaveCount(0);
+  const morning = cards(column(page, "SO"));
+  await expect(morning).toHaveClass(/came/);
+  const next = await box(column(page, "SO").locator(".track"));
+  const top = await box(morning);
+  expect(top.y).toBeLessThan(next.y + 8);
+  expect(top.y + top.height).toBeLessThan(next.y + next.height * .4);
+});

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, bornOn, birthdayName, dateLabel, dayLabel, iso, lanesOf, occurrences, mondayOf, strays, titleOf, undecided, shownCards,
+import { addDays, board, bornOn, birthdayName, dateLabel, dayLabel, edgesOn, expand, iso, lanesOf, notAtHome, occurrences, mondayOf, strays, titleOf, undecided, shownCards,
   type Appointment, type Card , runsOf, type Series } from "../src/model.js";
 
 const at = (start: string, end: string, extra: Partial<Appointment> = {}): Appointment =>
@@ -195,5 +195,54 @@ describe("a stretch of all-day appointments", () => {
     const runs = runsOf([day(dates[2], { title: "Ferientag" })], dates, new Map());
     expect(runs[0].days).toEqual([dates[2]]);
     expect([runs[0].before, runs[0].after]).toEqual([false, false]);
+  });
+});
+
+describe("a stretch that starts and ends at a time", () => {
+  /* Oma from Sunday at six until the Sunday after at ten — ADR 007. */
+  const visit: Series = { id: "v", pattern: { kind: "daily" }, from: "2026-09-06", until: "2026-09-13",
+    shape: { symbols: [], options: [], people: ["o"], showPeople: false }, skipped: [], allDay: true,
+    arrives: "18:00", leaves: "10:00", createdAt: 0, updatedAt: 0 };
+  const days = expand(visit, "2026-08-31", "2026-09-20");
+  const on = (date: string) => days.find(item => item.date === date)!;
+
+  it("runs from the time it arrives until the board's evening on its first day", () => {
+    expect(on("2026-09-06")).toMatchObject({ start: "18:00", end: board.to, part: "first" });
+  });
+
+  it("is all day between, and carries no time of its own there", () => {
+    expect("start" in on("2026-09-07")).toBe(false);
+    expect("part" in on("2026-09-10")).toBe(false);
+  });
+
+  it("runs from the board's morning until the time it leaves on its last day", () => {
+    expect(on("2026-09-13")).toMatchObject({ start: board.from, end: "10:00", part: "last" });
+  });
+
+  it("leaves a time past the board's window one grid step rather than a card of nothing", () => {
+    expect(edgesOn("2026-09-06", "2026-09-06", "2026-09-13", "21:00")).toMatchObject({ start: "21:00", end: "21:15" });
+    expect(edgesOn("2026-09-13", "2026-09-06", "2026-09-13", undefined, "06:30")).toMatchObject({ start: "06:15", end: "06:30" });
+  });
+
+  it("is a plain timed appointment where it starts and stops on one day", () => {
+    expect(edgesOn("2026-09-06", "2026-09-06", "2026-09-06", "18:00", "20:00")).toEqual({ start: "18:00", end: "20:00", part: undefined });
+  });
+
+  it("draws a bar over the days between and nothing more, across the week's edge", () => {
+    /* The first week ends on the arrival Sunday: no bar there at all. The second
+       week starts inside the stretch — but the Sunday before it was the evening
+       card, not a day of the bar, so the bar does not claim to come in from it. */
+    const first = ["2026-08-31", "2026-09-01", "2026-09-02", "2026-09-03", "2026-09-04", "2026-09-05", "2026-09-06"];
+    expect(runsOf(expand(visit, first[0], first[6]), first, new Map([["v", visit]]))).toEqual([]);
+    const second = ["2026-09-07", "2026-09-08", "2026-09-09", "2026-09-10", "2026-09-11", "2026-09-12", "2026-09-13"];
+    const [run, ...more] = runsOf(expand(visit, second[0], second[6]), second, new Map([["v", visit]]));
+    expect(more).toEqual([]);
+    expect(run.days).toEqual(second.slice(0, 6));
+    expect([run.before, run.after]).toEqual([false, false]);
+  });
+
+  it("counts the edge days as away where the stretch is", () => {
+    expect(notAtHome({ ...on("2026-09-06"), away: true })).toBe(true);
+    expect(notAtHome({ ...on("2026-09-06") })).toBe(false);
   });
 });

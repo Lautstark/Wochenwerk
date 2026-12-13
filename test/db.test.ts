@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { addDays, iso, type Appointment } from "../src/model.js";
 import { allCards, allPeople, allSeries, awayAhead, clearAll, createSeries, exportAll, importAll, isBackup, putCard, putPerson, saveAzure, dropSeries, editSeries, inSeries, put, reachOf, remove, repattern,
-  reshapeOf, saveSettings, saveVoice, seriesFrom, setBirthday, settings, uuid, week } from "../src/db.js";
+  reshapeOf, restretch, restretchOf, saveSettings, saveVoice, seriesFrom, setBirthday, settings, uuid, week } from "../src/db.js";
 
 const monday = new Date("2026-08-31T00:00");
 const shape = (start?: string, end?: string): Omit<Appointment, "id" | "date" | "series" | "updatedAt"> =>
@@ -457,5 +457,73 @@ describe("the next day away from home", () => {
     const days = await inSeries(id);
     await remove(days[0]!.id);
     expect(await inSevenDays(monday)).toBe(iso(addDays(monday, 4)));
+  });
+});
+
+describe("a stretch that starts and ends at a time", () => {
+  /* Oma from Sunday 6 September at six until Sunday 13 September at ten. */
+  const visit = () => createSeries({ kind: "daily" }, "2026-09-06", "2026-09-13",
+    { ...shape("18:00", "10:00"), people: ["o"] }, { arrives: "18:00", leaves: "10:00" });
+
+  it("is stored as a stretch of all-day days with its two times on the batch", async () => {
+    await visit();
+    const [record] = await allSeries();
+    expect(record).toMatchObject({ allDay: true, arrives: "18:00", leaves: "10:00" });
+    expect(record.shape.start).toBeUndefined();
+    const second = await week(new Date("2026-09-07T00:00"));
+    expect(second.find(item => item.date === "2026-09-13")).toMatchObject({ end: "10:00", part: "last" });
+    expect(second.filter(item => !item.start)).toHaveLength(6);
+  });
+
+  it("keeps the evening with the first half and the morning with the second when it is split", async () => {
+    const id = await visit();
+    await editSeries(id, { title: "Oma und Toni" }, "2026-09-10");
+    const halves = (await allSeries()).sort((a, b) => a.from.localeCompare(b.from));
+    expect(halves.map(half => [half.arrives, half.leaves])).toEqual([["18:00", undefined], [undefined, "10:00"]]);
+  });
+
+  it("ends all day on its new last day when its tail is deleted", async () => {
+    const id = await visit();
+    await dropSeries(id, "2026-09-11");
+    const [record] = await allSeries();
+    expect([record.until, record.arrives, record.leaves]).toEqual(["2026-09-10", "18:00", undefined]);
+  });
+
+  it("moves as a stretch, and an edited first evening becomes an ordinary day of the bar", async () => {
+    const id = await visit();
+    const [evening] = (await week(new Date("2026-08-31T00:00"))).filter(item => item.date === "2026-09-06");
+    await put({ ...evening, title: "Oma kommt" });
+    expect(await restretchOf(id, "2026-09-05", "2026-09-12")).toHaveLength(1);
+    await restretch(id, "2026-09-05", "2026-09-12", { arrives: "17:00", leaves: "11:00" });
+    const days = await inSeries(id);
+    expect(days.map(item => item.date)).toEqual(["2026-09-05", "2026-09-06", "2026-09-07", "2026-09-08", "2026-09-09", "2026-09-10", "2026-09-11", "2026-09-12"]);
+    expect(days[0]).toMatchObject({ start: "17:00", part: "first" });
+    expect(days[1]).toMatchObject({ title: "Oma kommt" });
+    expect(days[1].start).toBeUndefined();
+    expect(days[1].part).toBeUndefined();
+    expect(days.at(-1)).toMatchObject({ end: "11:00", part: "last" });
+  });
+
+  it("loses both times when it becomes all day again", async () => {
+    const id = await visit();
+    await restretch(id, "2026-09-06", "2026-09-13", {});
+    const [record] = await allSeries();
+    expect([record.arrives, record.leaves]).toEqual([undefined, undefined]);
+    expect((await inSeries(id)).every(item => !item.start)).toBe(true);
+  });
+
+  it("turns a planned evening into the first day of a stretch", async () => {
+    const evening: Appointment = { id: uuid(), date: "2026-09-06", start: "18:00", end: "20:00",
+      symbols: [], options: [], people: ["o"], showPeople: false, updatedAt: 0 };
+    await put(evening);
+    await seriesFrom(evening, { kind: "daily" }, "2026-09-13", { arrives: "18:00", leaves: "10:00" });
+    const days = await inSeries((await allSeries())[0].id);
+    expect(days).toHaveLength(8);
+    expect(days[0]).toMatchObject({ id: evening.id, start: "18:00", end: "20:30", part: "first" });
+  });
+
+  it("is away from its first day, and the next absence is found past it", async () => {
+    await createSeries({ kind: "daily" }, "2026-09-06", "2026-09-08", { ...shape(), away: true }, { arrives: "18:00", leaves: "10:00" });
+    expect(await awayAhead("2026-09-01", "2026-09-07")).toBe("2026-09-06");
   });
 });

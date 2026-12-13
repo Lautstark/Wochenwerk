@@ -252,6 +252,14 @@ header { height: var(--head-day); display: flex; align-items: center; justify-co
 .card .face b { font-size: .52rem; }
 .card .face + .face { margin-left: -.42rem; }
 
+/* The first evening and the last morning of a stretch with times: cut flat where
+   the stretch carries on, the way the bar is cut flat where it leaves the week.
+   The shape says „and it goes on" without a word or an arrow. */
+.card.goes-on { border-bottom-left-radius: .2rem; border-bottom-right-radius: .2rem; }
+.card.came { border-top-left-radius: .2rem; border-top-right-radius: .2rem; }
+.icon.guest .face { width: 100%; height: 100%; box-shadow: none; }
+.icon.guest .face b { font-size: min(1.6rem, 30cqh); }
+
 /* Now is not a line and not a marker: the appointment that is running lies on top of
    the board. It is lifted by its shadow and picked out by a frame of the day's own
    colour at full strength — the one place on the board where the day is a line

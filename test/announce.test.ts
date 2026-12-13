@@ -913,3 +913,59 @@ describe("a sentence of the household's own", () => {
     expect(couldSay("Heute ist Ferientag.", { allDay: true, date: TUESDAY }).every(line => !line.moment)).toBe(true);
   });
 });
+
+describe("a stretch that starts and ends at a time", () => {
+  /* Oma from Tuesday at six until Wednesday at ten — the two edge days a timed
+     stretch has, as `expand` gives them (ADR 007). */
+  const WEDNESDAY = "2026-09-02";
+  const oma = person("o", "Oma");
+  const evening = appointment("18:00", "20:30", { id: "v@1", date: TUESDAY, symbols: [], people: ["o"], part: "first", series: "v" });
+  const morning = appointment("07:00", "10:00", { id: "v@2", date: WEDNESDAY, symbols: [], people: ["o"], part: "last", series: "v" });
+  const supper = appointment("18:00", "18:45", { title: "Abendbrot", date: TUESDAY });
+  const pressed = (moment: Date, week: Appointment[] = [evening, morning]) => said(week, moment, house([], [oma]));
+
+  it("says the guest is coming from the morning of the first day", () => {
+    expect(pressed(at("09:00"))[0]).toBe("Es ist Dienstagmorgen, und Oma kommt.");
+    expect(pressed(at("19:00"))[0]).toBe("Es ist Dienstagabend, und Oma kommt.");
+  });
+
+  it("never announces the evening card as running out, or as coming next", () => {
+    /* Its end is bedtime, not Oma leaving, and *gleich kommt* would be a clock time. */
+    expect(pressed(at("17:50"))).toEqual(["Es ist Dienstagnachmittag, und Oma kommt.", "Heute ist nichts mehr geplant."]);
+    expect(pressed(at("20:20")).join(" ")).not.toContain("fertig");
+  });
+
+  it("is not the bracket around supper", () => {
+    /* No *Danach kommt wieder …*: the evening is not an appointment that resumes. */
+    expect(pressed(at("18:15"), [evening, morning, supper])).toEqual(["Es ist Dienstagabend, und Oma kommt.", "Jetzt ist Abendbrot."]);
+  });
+
+  it("says on the last morning that the guest leaves today, and nothing once she has", () => {
+    expect(pressed(at("08:00", WEDNESDAY))[0]).toBe("Es ist Mittwochmorgen, und Oma fährt heute wieder.");
+    expect(pressed(at("10:30", WEDNESDAY))[0]).toBe("Es ist Mittwochmorgen.");
+  });
+
+  it("is played from clips a recorder was asked for", () => {
+    const known = new Set(vocabulary());
+    for (const line of announce([evening, morning], at("08:00", WEDNESDAY), house([], [oma])))
+      expect(line.parts.filter(part => !part.own).every(part => known.has(part.say))).toBe(true);
+  });
+
+  it("points the board at the card the sentence is about", () => {
+    expect(announce([evening, morning], at("08:00", WEDNESDAY), house([], [oma]))[0]!.about).toBe("v@2");
+  });
+
+  it("is home again at the end time, so the next absence can be said", () => {
+    const back = { ...morning, away: true, title: "Bei Oma", people: [] };
+    const next = "2026-09-05";
+    const away = (moment: Date) => announce([back], moment, house(), { awayFrom: next }).map(line => line.text);
+    expect(away(at("09:00", WEDNESDAY))).not.toContain("Bald fahren wir weg.");
+    expect(away(at("11:00", WEDNESDAY))).toContain("Bald fahren wir weg.");
+  });
+
+  it("lists the leaving sentence under the last day's own name", () => {
+    const lines = couldSay("", { allDay: true, visiting: ["Oma"], date: "2026-09-06", leaves: "2026-09-12" });
+    expect(lines.map(line => line.text)).toContain("Es ist Samstagmorgen, und Oma fährt heute wieder.");
+    expect(lines.map(line => line.text)).toContain("Es ist Sonntagabend, und Oma kommt.");
+  });
+});

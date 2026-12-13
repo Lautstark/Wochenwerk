@@ -30,10 +30,10 @@
   /* An all-day fact is a sentence, and the title wrapped is the proposal. */
   let proposedFact = $derived(s.title.trim() ? `Heute ist ${s.title.trim()}.` : "");
   let fact = $derived(s.speech.trim() || proposedFact);
-  let ownDay = $derived(s.whole && !fromElsewhere);
-  let lines = $derived(couldSay(fromElsewhere ? "" : s.whole ? fact : word(), shape()));
+  let ownDay = $derived(s.dayLong && !fromElsewhere);
+  let lines = $derived(couldSay(fromElsewhere ? "" : s.dayLong ? fact : word(), shape()));
   let dayLines = $derived(lines.filter(line => !line.moment && line.when !== "am Tag davor" && !line.when.startsWith("bis ")));
-  let rewritable = $derived(s.mode === "symbols" && !s.whole && !fromElsewhere);
+  let rewritable = $derived(s.mode === "symbols" && !s.dayLong && !fromElsewhere);
 
   const shown = (line: Possible) => (rewritable && line.moment && s.said[line.moment]) || line.text;
   function keep(line: Possible, value: string) {
@@ -73,4 +73,4 @@
 </div>
 {#if !lines.length && !ownDay}<p class="small muted">Ohne Namen wird nichts gesagt.</p>{/if}
 <p class="hint" role="status" hidden={!why}>{why}</p>
-{#if s.whole}<label class="choice"><input type="checkbox" bind:checked={s.notHome} /><span>Vorher sagen: „Bald fahren wir weg.“</span></label>{/if}
+{#if s.dayLong}<label class="choice"><input type="checkbox" bind:checked={s.notHome} /><span>Vorher sagen: „Bald fahren wir weg.“</span></label>{/if}

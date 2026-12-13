@@ -129,6 +129,28 @@ Everything that is otherwise hard falls out of this. A Kita day that falls away 
 
 **A stretch of days is not a repetition, and is not asked about as one.** Both are one batch of one record per day, and the board puts a stretch back together into one bar — but a stretch of days away does not recur, it lasts, and „Alle Termine der Serie" about four days at a grandmother's asks somebody to think of those days as a rule. A daily batch of all-day appointments is therefore asked about in its own words: *Mehrtägiger Termin*, *Nur diesen Tag*, *Alle Tage des Zeitraums*. Nothing distinguishes „von Montag bis Freitag" from „jeden Tag, bis Freitag" once either is written, and nothing needs to — they are the same five days.
 
+**A stretch can start and end at a time.** With Ganztägig off, a *Letzter
+Tag* row stands between *Tag* and *Uhrzeit*. Once it is later than *Tag*, *Von*
+is the time on the first day and *Bis* the time on the last, and the length
+beside them is days and hours: *6 Tage 16 Std* from one Sunday evening to the
+next Sunday morning. On the board the days between are the bar. The first day
+is a card from the arrival time down to the end of the day, and the last day a
+card from the top of the day down to the leaving time. That is what a
+two-year-old sees: on the first evening Oma is coming after supper, and she is
+still here when they go to bed. On the last morning she is here after getting up,
+and the card greys at ten like any other that is over. Neither card is rounded
+on the edge where the stretch goes on, which is how the bar shows that it goes
+on past the week. A guest with no picture is drawn as their face, large, where a
+picture would be. The bar starts on the day after the arrival rather than on it,
+because a bar over Sunday morning would say Oma is here at breakfast.
+
+Opened from any of its days, a stretch shows itself: *Tag* is the day it starts
+and *Bis* or *Letzter Tag* the day it stops. Changing either one changes where
+the stretch starts or stops, and never splits it. A later first day is a shorter
+visit, not „ab hier". Moving one single day of a stretch on its own is not
+offered there. Where the change drops days, the sheet says how many before it
+does anything.
+
 The middle answer is offered only where it is a third answer. Standing on the first day of a batch, „diesen und alle folgenden" reaches everything and „alle" reaches the same number; standing on the last, it reaches one. Either way it was the same answer under a second name, with the same count printed beside both — and the first day is where somebody almost always is, because it is where the bar starts and where the sheet is opened from.
 
 The day is the exception to all of it. Which days a batch falls on is what its rule says, so moving an appointment moves that one appointment, whatever scope the change is given — and the question that asks for the scope says so, and says where the rule is instead.

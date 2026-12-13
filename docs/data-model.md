@@ -18,6 +18,7 @@ birthday record it used to need.
 | `people`, `showPeople` | Who it concerns, and whether the board shows them. |
 | `away` | All-day only: the household is not at home. Read by the announcement, never drawn. |
 | `series` | Which batch it was created in, if any. A label, never a rule. |
+| `part` | `first` or `last`: the edge day of a stretch that starts or ends at a time. Its other edge is the board's own. |
 
 **An appointment is always concrete.** No rule is ever stored in its place, so the
 board reads what was planned rather than working anything out, and a change to what
@@ -82,6 +83,7 @@ there was nothing left for that tone to answer.
 | `pattern` | `daily`, `weekly` with weekdays, or `yearly`. |
 | `from`, `until` | Where the batch started and stopped. A count is turned into an `until` when it is created. |
 | `allDay` | What shape the batch had, for listing it. |
+| `arrives`, `leaves` | A stretch only: the time on its first day it begins, and on its last day it ends. Absent means all day at that end. |
 
 A repetition is **a way of writing many appointments at once**, not a rule stored
 instead of them. Creating one writes the appointments; the series only remembers
@@ -97,6 +99,18 @@ a few individual edits the pattern no longer describes all of them, which is why
 action over a series says how many records it will touch before it touches them.
 
 A visit across a weekend is the same mechanism as a weekly Kita, only shorter.
+
+**A stretch can start and end at a time.** Oma arrives on Sunday at six and
+leaves on the Sunday after at ten. The stretch is still a daily batch of
+all-day days, and the two times are the batch's, `arrives` and `leaves`. When
+it is read, its first day becomes a card from six until the board's evening and
+its last day a card from the board's morning until ten, each marked with
+`part`. The days between are the bar they always were. The edge is filled in
+rather than left open, so a reader that has never heard of `part` still draws two
+ordinary cards. Changing either time rewrites the edge days that were edited on
+their own. *Diesen und alle folgenden Tage* splits the stretch, and each half
+keeps the time that is still true of it. See
+[ADR 007](decisions/007-a-stretch-that-starts-and-ends-at-a-time.md).
 
 ## `Person`
 

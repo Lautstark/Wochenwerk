@@ -74,6 +74,22 @@ sentences off one *und*. It becomes a second short sentence instead. The two the
 stand in the same shape, *Es ist …* and *Heute ist …*, and at this age a parallel
 is easier to follow than an ellipsis.
 
+**A stretch with times is the day, from the first morning to the last minute.**
+A visit from Sunday at six to the Sunday after at ten (ADR 007) is drawn as an
+evening card on the first day and a morning card on the last, and neither is
+spoken as a card. The evening card ends at bedtime because the board's day does,
+not because Oma goes. Announced like a timed appointment it would say *Besuch
+ist gleich fertig* at a quarter past eight, and *gleich kommt Oma* would be a
+promise about a clock time. So the edge days are what the days between them are,
+a fact about the day. The first day says *und Oma kommt* from the morning on,
+which is the news. The last day says *und Oma fährt heute wieder* until the time
+she goes, and after that it says nothing about her. *Heute* comes back for that
+one clause, because on that morning it carries the news: she is still here, and
+not for the rest of the day. A stretch with a sentence of its own says it on the
+first day and on the last day until it ends. A stretch away is away from its
+first day, and the household is home at the end time on its last day, so *bald
+fahren wir weg* is free from that minute on to talk about the next absence.
+
 **A birthday follows the day; it does not replace it.** It used to take the whole
 day sentence, and then the one press that always opens *Es ist …* opened
 somewhere else instead — on the day of the year a child presses the button most.
@@ -116,6 +132,7 @@ facts cost one line.
 | always | *Es ist Dienstagmorgen.* — and so *Dienstagmittag*, *Dienstagnachmittag*, *Dienstagabend* |
 | somebody's birthday | *Es ist Dienstagmorgen. Heute ist der Geburtstag von Mia. Mia wird vier Jahre alt.* |
 | a guest | *Es ist Dienstagmorgen, und Oma kommt.* |
+| a guest's last day, where the visit ends at a time, until it ends | *Es ist Sonntagmorgen, und Oma fährt heute wieder.* |
 | a day fact with something of its own to say | *Es ist Dienstagmorgen. Heute fahren wir ins Saarland.* |
 
 **Weather** — one sentence, straight after the day, and only where the household
@@ -335,7 +352,7 @@ clips and no word of the household's in either.
 | --- | --- |
 | a day marked *nicht zu Hause* starts within seven days | *Bald fahren wir weg.* |
 | it starts tomorrow | *Morgen fahren wir weg.* |
-| it started today or earlier | nothing — the day sentence carries it |
+| it started today or earlier | nothing — the day sentence carries it, on a stretch with times from the first morning |
 | further off than seven days | nothing |
 
 **Which days those are is on the record and is never worked out.** It is not a
@@ -554,7 +571,7 @@ is *played* as a frame and a word: one clip after the other, in the order
 `announce` returns them. `Utterance.parts` is that order and `Utterance.text` is
 how the same thing reads.
 
-**Ninety-eight clips exist before anything is planned**, and `vocabulary()` is
+**A hundred clips exist before anything is planned**, and `vocabulary()` is
 the list: every frame, the twenty-eight weekday-and-daypart words — one clip each
 so that no seam ever falls inside a word — the twelve ages, and eighteen weather
 clauses. Those are whole clauses, nine that open the sentence (*Draußen scheint

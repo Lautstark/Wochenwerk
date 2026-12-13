@@ -95,9 +95,13 @@ export class Editing {
     this.title = draft.title ?? "";
     this.speech = draft.speech ?? "";
     this.said = { ...draft.said };
-    this.date = draft.date;
-    this.from = draft.start ?? "09:00";
-    this.to = draft.end ?? "09:30";
+    /* A stretch is shown as the stretch, whichever of its days was opened: its
+       first day and the time it arrives, its last day and the time it leaves.
+       The day that was opened is still `anchor`, and is still the record that is
+       written; its own times follow from the stretch's (ADR 007). */
+    this.date = this.stretch ? batch!.from : draft.date;
+    this.from = (this.stretch ? batch!.arrives : draft.start) ?? "09:00";
+    this.to = (this.stretch ? batch!.leaves : draft.end) ?? "09:30";
     /* Wo die Strecke aufhört, nicht wo dieser eine Tag ist: bei einem Batch ist
        das die Ausdehnung, die es schon gibt, und bei einem einzelnen Tag ist der
        Tag selbst der Vorschlag. */
@@ -107,7 +111,7 @@ export class Editing {
        rather than by the body on its first draw — it is what the sheet opens
        with, not something the body works out. */
     this.until = batch ? batch.until : iso(addDays(new Date(`${draft.date}T00:00`), 55));
-    this.whole = allDay(draft);
+    this.whole = this.stretch ? !batch!.arrives && !batch!.leaves : allDay(draft);
     this.notHome = !!draft.away;
     this.showPeople = draft.showPeople;
     this.priorSymbols = [...draft.symbols];
@@ -115,6 +119,17 @@ export class Editing {
   }
 
   shapeOfBatch(): Kind { return this.stretch ? "stretch" : "series"; }
+
+  /* Whether what is being planned lasts more than one day — a stretch, all day
+     or from a time on its first day to a time on its last. Only where nothing
+     repeats: a rule's end is „Endet am", and a stretch is not a rule. */
+  get spans(): boolean {
+    return (this.stretch || (!this.batch && this.repeat === "none")) && this.spanTo > this.date;
+  }
+  /* Whether it is spoken as a fact about the day rather than as something that
+     runs and ends: everything all-day, and a stretch with times as well, whose
+     first evening and last morning are the day sentence (docs/speech.md). */
+  get dayLong(): boolean { return this.whole || this.spans; }
 }
 
 export function editAppointment(appointment: Appointment, existing: boolean, done: () => void) {
