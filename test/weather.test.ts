@@ -11,6 +11,10 @@ const answer = JSON.parse(readFileSync(new URL("./fixtures/open-meteo-schnee.jso
 const fixture = { weather: hoursOf(answer) };
 const MONDAY = "2026-12-14";
 const at = (time: string) => new Date(`${MONDAY}T${time}:00+01:00`);
+/* The announcement reads the wall clock, as every other announce test does, so it
+   is given local time; the forecast is a list of instants and keeps the offset.
+   With the offset on both, a runner in UTC heard 07:30 and no Kita yet. */
+const local = (time: string) => new Date(`${MONDAY}T${time}`);
 
 const hour = (time: string, fields: Partial<Hour>): Hour =>
   ({ at: Date.parse(`${MONDAY}T${time}:00+01:00`), temperature: 8, code: 3, day: true, ...fields });
@@ -161,7 +165,7 @@ describe("in the announcement", () => {
   const snow = weatherAt(fixture.weather, at("08:30"));
 
   it("stands straight after the day, and before what is happening", () => {
-    expect(announce([kita()], at("08:30"), house, undefined, snow).map(line => line.text)).toEqual([
+    expect(announce([kita()], local("08:30"), house, undefined, snow).map(line => line.text)).toEqual([
       "Es ist Montagmorgen.",
       "Draußen schneit es, und später scheint die Sonne.",
       "Jetzt ist Kita.",
@@ -169,18 +173,18 @@ describe("in the announcement", () => {
   });
 
   it("points the board at the weather mark while it is said", () => {
-    expect(announce([kita()], at("08:30"), house, undefined, snow)[1]!.about).toBe("wetter");
+    expect(announce([kita()], local("08:30"), house, undefined, snow)[1]!.about).toBe("wetter");
   });
 
   it("is left out when there is no weather, switched off or too old", () => {
-    expect(announce([kita()], at("08:30"), house).map(line => line.text)).toEqual(["Es ist Montagmorgen.", "Jetzt ist Kita."]);
+    expect(announce([kita()], local("08:30"), house).map(line => line.text)).toEqual(["Es ist Montagmorgen.", "Jetzt ist Kita."]);
   });
 
   it("gives way to an open choice, which is the whole announcement", () => {
     const cards: Card[] = [{ id: "s", name: "Schlitten", updatedAt: 0 }, { id: "p", name: "Puzzle", updatedAt: 0 }];
     const home: Household = { cards: new Map(cards.map(card => [card.id, card])), people: new Map() };
     const open = kita({ title: "Vormittag", options: ["s", "p"] });
-    expect(announce([open], at("08:30"), home, undefined, snow).map(line => line.text))
+    expect(announce([open], local("08:30"), home, undefined, snow).map(line => line.text))
       .toEqual(["Jetzt darfst du aussuchen: Schlitten oder Puzzle. Was möchtest du tun?"]);
   });
 });
