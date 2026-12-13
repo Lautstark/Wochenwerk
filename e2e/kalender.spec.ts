@@ -1075,8 +1075,8 @@ test("Feiertage: a Bundesland is chosen, the holidays stand in the week, and one
   let sheet = await openSettings(page);
   await expect(headingOf(sheet, "Feiertage")).toContainText("aus");
   const holidays = await panel(sheet, "Feiertage");
-  await holidays.getByLabel("Bundesland").click();
-  await holidays.getByRole("menuitemradio", { name: "Bayern" }).click();
+  await holidays.getByRole("switch", { name: "Feiertage im Kalender und auf dem Board" }).check();
+  await holidays.getByRole("list", { name: "Bundesland" }).getByRole("button", { name: "Bayern" }).click();
   await expect(headingOf(sheet, "Feiertage")).toContainText("an · Bayern");
   /* One row per holiday, January to December, and what is off by default is off. */
   const list = holidays.getByRole("list", { name: "Feiertage" });
@@ -1106,4 +1106,8 @@ test("Feiertage: a Bundesland is chosen, the holidays stand in the week, and one
   await page.reload();
   sheet = await openSettings(page);
   await expect(headingOf(sheet, "Feiertage")).toContainText("an · Bayern");
+  /* Off is the switch, as for the weather. */
+  const again = await panel(sheet, "Feiertage");
+  await again.getByRole("switch", { name: "Feiertage im Kalender und auf dem Board" }).uncheck();
+  await expect(headingOf(sheet, "Feiertage")).toContainText("aus");
 });

@@ -1,14 +1,13 @@
 <script lang="ts">
   import { untrack } from "svelte";
-  /* Feiertage: a Bundesland, and below it every holiday that Land has, January
-     to December, each with its picture, the day it next comes and a switch.
-     Choosing a Land is what switches them on; there is nothing to press after.
+  /* Feiertage, built the way Wetter is: a switch, then the one thing it needs —
+     a Bundesland instead of a place — picked from a list and shown as a line
+     with „Ändern" beside it. Below that every holiday the Land has, January to
+     December, each with its picture, the day it next comes and a switch.
 
      The list is always the same year in the same order — what moves is only the
      date under a name, which jumps to next year once the day is past. It lists
      holidays, not days: Easter is one row for its Sunday and its Monday. */
-  import Dropdown from "@lautstark/design/svelte/Dropdown";
-  import type { AddItem } from "@lautstark/design/menu";
   import { BUNDESLAENDER, HOLIDAYS, holidayIn, landName, landOf, nextDates, type Bundesland, type Holiday } from "../holidays.js";
   import { dayLabel, iso, type SymbolRef } from "../model.js";
   import { settings } from "../db.js";
@@ -26,6 +25,9 @@
   let known = $state.raw(new Map<string, string>());
   let picking = $state<string | null>(null);
   let busy = $state(false);
+  /* On without a Land yet: the switch is pressed and the list is waiting. */
+  let wanting = $state(false);
+  let changing = $state(false);
 
   let land = $derived(landOfRules(rules));
   $effect(() => { headline(land ? `an · ${landName(land)}` : "aus"); });
@@ -69,13 +71,19 @@
     catch (error) { say(`Das ging nicht: ${(error as Error)?.message ?? "unbekannter Fehler"}`); }
     finally { busy = false; }
   }
-  const choose = (next: Bundesland | undefined) => act(
-    () => next ? moveTo(next, today) : switchOff(today),
-    next ? `Feiertage für ${landName(next)} stehen im Kalender.` : "Ab heute stehen keine Feiertage mehr im Kalender.");
-  const offerLands = (add: AddItem) => {
-    add("Aus", () => void choose(undefined), { checked: !land });
-    for (const [code, name] of BUNDESLAENDER) add(name, () => void choose(code), { checked: land === code });
+  const choose = (next: Bundesland) => {
+    changing = false;
+    wanting = false;
+    return act(() => moveTo(next, today), `Feiertage für ${landName(next)} stehen im Kalender.`);
   };
+  function switchHolidays(on: boolean) {
+    changing = false;
+    wanting = on;
+    if (on || !land) return;
+    void act(() => switchOff(today), "Ab heute stehen keine Feiertage mehr im Kalender.");
+  }
+  /* The Land the weather place lies in first, the others in their order. */
+  let offered = $derived(suggested ? [...BUNDESLAENDER.filter(([code]) => code === suggested), ...BUNDESLAENDER.filter(([code]) => code !== suggested)] : BUNDESLAENDER);
   const flip = (line: Line, on: boolean) => act(() => toggle(line.holiday.id, on, land!, today),
     on ? `${line.holiday.title} steht wieder im Kalender.` : `${line.holiday.title} steht ab heute nicht mehr im Kalender.`);
   const pick = (line: Line, picture: SymbolRef) => {
@@ -89,17 +97,21 @@
 </script>
 
 <div class="stack">
-  <div class="lines"><div class="line"><span class="line__what" id="landLabel">Bundesland</span><span class="line__value"><Dropdown field start labelledBy="landLabel" label={land ? landName(land) : "Aus"} build={offerLands} /></span></div></div>
-  {#if !land && suggested}<p class="small faint">Dein Wetter-Ort liegt in {landName(suggested)}. <button class="link-btn" type="button" onclick={() => void choose(suggested)}>{landName(suggested)} nehmen</button></p>{/if}
-  {#if land}
-    <p class="small faint">Die Feiertage stehen als ganztägige Termine im Kalender. Ein Bild antippen, um es zu ändern — das gilt für alle, die noch kommen.</p>
+  <label class="weather-switch"><span>Feiertage im Kalender und auf dem Board</span><input class="switch" type="checkbox" role="switch" checked={!!land || wanting} disabled={busy} onchange={event => switchHolidays(event.currentTarget.checked)} /></label>
+  <p class="small faint">Gesetzliche Feiertage und Tage wie Fasching, Sankt Martin und Nikolaus, als ganztägige Termine.</p>
+  {#if land && !changing}
+    <div class="weather-place"><span>{landName(land)}</span><button class="link-btn" type="button" onclick={() => { changing = true; }}>Ändern</button></div>
+  {:else if land || wanting}
+    <ul class="place-hits" aria-label="Bundesland">{#each offered as [code, name] (code)}<li><button class="place-hit" type="button" aria-pressed={land === code} onclick={() => void choose(code)}><span class="place-hit__name">{name}</span>{#if code === suggested}<span class="place-hit__where">dein Wetter-Ort</span>{/if}</button></li>{/each}</ul>
+    {#if land}<button class="link-btn" type="button" onclick={() => { changing = false; }}>Abbrechen</button>{/if}
+  {/if}
+  {#if land && !changing}
+    <p class="small faint">Ein Bild antippen, um es zu ändern — das gilt für alle, die noch kommen.</p>
     <ul class="holidays" aria-label="Feiertage">{#each lines as line (line.holiday.id)}<li class="holiday" class:holiday--off={!line.rule}>
       <button class="holiday__picture" type="button" aria-label="Bild für {line.holiday.title} ändern" disabled={!line.rule} onclick={() => { picking = picking === line.holiday.id ? null : line.holiday.id; }}><Picture symbol={line.picture} name={line.holiday.title} {known} /></button>
       <span class="holiday__text"><span class="holiday__name">{line.holiday.title}</span><span class="small muted">{line.rule ? said(line.dates) : "aus"}</span></span>
       <input class="switch" type="checkbox" role="switch" aria-label={line.holiday.title} checked={!!line.rule} disabled={busy} onchange={event => void flip(line, event.currentTarget.checked)} />
     </li>{#if picking === line.holiday.id}<li class="holiday__chooser"><PictureChooser seed={line.holiday.title} onpick={picture => pick(line, picture)} onclose={() => { picking = null; }} /></li>{/if}{/each}</ul>
-  {:else}
-    <p class="small faint">Wähl ein Bundesland, dann stehen die Feiertage — und Tage wie Fasching, Sankt Martin und Nikolaus — als ganztägige Termine im Kalender und auf dem Board.</p>
   {/if}
 </div>
 
