@@ -76,10 +76,11 @@ was first used the board said *Heute ist Malte zu Besuch* about a Malte who
 was due at six. The last day says that she leaves, *…, und Oma fährt heute
 wieder*, until the stretch ends, and nothing about it afterwards. A stretch with
 a sentence of its own (*Heute ist Ferienlager*) says it on the first day from
-the time it begins, and on the last day until it ends. The *now* and *next* slots never see an edge day.
-Otherwise the evening card would be announced as *Besuch ist gleich fertig* at a
-quarter past eight. Saying *gleich kommt Oma* at quarter to six would also need
-a time, and speech.md bans times. A stretch away is away from the time it leaves on its first day,
+the time it begins, and on the last day until it ends. Around its two times it is announced as every appointment is: *Gleich kommt
+Besuch* shortly before the arrival, *Danach kommt Besuch* behind what is running,
+*Besuch ist gleich fertig* shortly before the leaving time. The *now* slot never
+says it as running, and its first day is never *gleich fertig* at a quarter past
+eight, where only the board's day ends. A stretch away is away from the time it leaves on its first day,
 and home again at the end time on the last day, so *bald fahren wir weg* is free
 to talk about the next absence from that minute.
 

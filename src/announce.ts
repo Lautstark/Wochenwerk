@@ -404,7 +404,11 @@ export function announce(week: Appointment[], at: Date, household: Household, { 
      the whole of what there is to say. A running appointment is never dropped —
      that sentence is about something. */
   const coming = nextLine(week, at, now, running, household);
-  const yields = !running.length && coming.length > 0;
+  /* A stretch with times ends the way an appointment ends: in its last grid step
+     it is *gleich fertig*. Its own sentence, after whatever is running, and the
+     empty minute yields to it as it yields to what is coming. */
+  const leaving = leavingLine(week, today, now);
+  const yields = !running.length && (coming.length > 0 || leaving.length > 0);
   /* Nothing is announced while we are already somewhere else. The day sentence is
      what says where we are, and *morgen fahren wir weg* on the first day of four
      at a grandmother's is about the second day of the stretch we are standing
@@ -414,7 +418,11 @@ export function announce(week: Appointment[], at: Date, household: Household, { 
   return [dayLine(week, at, now, household),
     ...weatherLine(weather),
     ...(yields ? [] : nowLine(running, now, household, together)),
-    ...coming,
+    ...leaving,
+    /* And a day with a guest still in it is not over: *gleich fertig* and then
+       *Heute ist nichts mehr geplant* is the contradiction the running case
+       already refuses. */
+    ...(leaving.length ? coming.filter(line => line.text !== FRAMES.done) : coming),
     ...awayLine(week, elsewhere ? undefined : awayFrom, today)];
 }
 
@@ -575,6 +583,27 @@ function nowLine(running: Appointment[], now: string, household: Household, addr
   return running.flatMap(item => nowFor(item, now, household, address));
 }
 
+/* The last day of a stretch with times, in its last grid step: *Malte zu Besuch
+   ist gleich fertig* — the same sentence, the same step, as any appointment
+   ending. Not addressed: the people on a visit are the guests, not who the
+   board speaks to. Nameless, it says nothing, like every nameless appointment;
+   the day sentence has said who is leaving. */
+/* The word a stretch with times is said by when it comes and when it goes: its
+   title. Not its `speech`, which on a day-long record is a whole sentence of the
+   household's own — *Heute ist Malte da.* — and would come out as *Gleich kommt
+   Heute ist Malte da* (see `dayFact`). */
+const stretchWord = (item: Appointment) => item.title?.trim() || undefined;
+
+function leavingLine(week: Appointment[], today: string, now: string): Utterance[] {
+  return week.filter(item => item.date === today && item.part === "last" && now < item.end! && minute(item.end!) - minute(now) <= board.snap)
+    .flatMap(item => {
+      const written = ownSentence(item, "ending");
+      if (written) return [about(item, written)];
+      const said = stretchWord(item);
+      return said ? [about(item, utter(own(said), fixed(FRAMES.ending)))] : [];
+    });
+}
+
 function nowFor(running: Appointment, now: string, household: Household, address: boolean): Utterance[] {
   const ending = minute(running.end!) - minute(now) <= board.snap;
   const written = ownSentence(running, ending ? "ending" : "now");
@@ -623,7 +652,12 @@ function nextLine(week: Appointment[], at: Date, now: string, running: Appointme
     const said = spokenName(around, household.cards);
     return said ? [about(around, utter(fixed(FRAMES.again), own(said)))] : [];
   }
-  const next = timedOn(week, iso(at)).find(item => item.start! > now);
+  /* A stretch with times arriving today is coming like anything else that
+     starts: *gleich kommt Malte zu Besuch* a quarter of an hour before, *danach*
+     behind what is running. Only as something next — once he is here, the day
+     sentence says so, and he never runs out (ADR 007). */
+  const arriving = week.filter(item => item.date === iso(at) && item.part === "first" && item.start! > now);
+  const next = [...timedOn(week, iso(at)), ...arriving].sort(byStart).find(item => item.start! > now);
   /* And the day's own sentence only into an empty evening. *Heute ist nichts mehr
      geplant* is the sentence for a day that is over, and a day with something
      still running is not over — it is being lived in. "Jetzt ist Fahrt zum
@@ -692,10 +726,16 @@ function nextLine(week: Appointment[], at: Date, now: string, running: Appointme
      kommt Kita* on one day and *Gleich kommt Zu Hause* on another. What starts
      together and nests — a Turnen half hour at the start of a Kita day — is still
      the innermost alone, and past the ceiling it is one, without a name. */
-  const starting = innermost(timedOn(week, iso(at)).filter(item => item.start! > now && snapped(item.start!) === snapped(next.start!)));
+  /* An arrival is never the bracket around what starts with it: its evening ends
+     at bedtime only because the board's day does. So it is said beside them. */
+  const together = (item: Appointment) => snapped(item.start!) === snapped(next.start!);
+  const starting = [...innermost(timedOn(week, iso(at)).filter(item => item.start! > now && together(item))),
+    ...arriving.filter(together)];
   const coming = starting.length > TOGETHER ? [starting[0]!] : starting;
   const address = coming.length > 1;
-  return coming.flatMap(item => comingFor(item, close, household, address));
+  /* An arrival is not addressed: the people on a visit are the guests, and the
+     board does not speak to them. */
+  return coming.flatMap(item => comingFor(item, close, household, address && !item.part));
 }
 
 /* One sentence about one thing that is coming. Not *close* means something is
@@ -705,7 +745,7 @@ function comingFor(next: Appointment, close: boolean, household: Household, addr
   if (undecided(next)) return [ahead(next, close, household)];
   const written = ownSentence(next, close ? "soon" : "after");
   if (written) return [about(next, written)];
-  const said = spokenName(next, household.cards);
+  const said = next.part ? stretchWord(next) : spokenName(next, household.cards);
   if (!said) return [];
   const one = address ? addressee(peopleOn(next, household), household.people.values()) : undefined;
   const who = one ? own(one.name) : undefined;

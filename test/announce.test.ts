@@ -931,10 +931,33 @@ describe("a stretch that starts and ends at a time", () => {
     expect(pressed(at("19:00"))[0]).toBe("Es ist Dienstagabend, und Oma kommt.");
   });
 
-  it("never announces the evening card as running out, or as coming next", () => {
-    /* Its end is bedtime, not Oma leaving, and *gleich kommt* would be a clock time. */
-    expect(pressed(at("17:50"))).toEqual(["Es ist Dienstagnachmittag.", "Heute ist nichts mehr geplant."]);
-    expect(pressed(at("20:20")).join(" ")).not.toContain("fertig");
+  it("is coming like anything that starts, and never runs out at bedtime", () => {
+    /* The same rules as any appointment: *gleich* within twenty minutes,
+       *danach* behind what is running. Its evening ends at bedtime only because
+       the board's day does, so it is never *gleich fertig* there. */
+    const named = { ...evening, title: "Besuch" };
+    const tea = appointment("16:30", "17:45", { title: "Kaffee" });
+    const home = house([], [oma]);
+    expect(said([named, morning], at("17:45"), home)).toEqual(["Es ist Dienstagnachmittag.", "Gleich kommt Besuch."]);
+    expect(said([named, morning, tea], at("17:00"), home)).toEqual(["Es ist Dienstagnachmittag.", "Jetzt ist Kaffee.", "Danach kommt Besuch."]);
+    expect(said([named, morning], at("20:20"), home).join(" ")).not.toContain("fertig");
+    /* Nameless, it is not said as coming — nothing nameless is — and the day is
+       not over either. */
+    expect(pressed(at("17:50"))).toEqual(["Es ist Dienstagnachmittag.", "Gerade ist nichts geplant."]);
+  });
+
+  it("is said beside what starts with it, never as the bracket around it", () => {
+    const named = { ...evening, title: "Besuch" };
+    expect(said([named, morning, supper], at("17:50"), house([], [oma])).slice(1)).toEqual(["Gleich kommt Abendbrot.", "Gleich kommt Besuch."]);
+  });
+
+  it("is gleich fertig in the last grid step of its last morning", () => {
+    const named = { ...morning, title: "Besuch", symbols: [kita], speech: "Heute ist Oma da." };
+    expect(said([evening, named], at("09:50", "2026-09-02"), house([], [oma]))).toEqual(
+      ["Es ist Mittwochmorgen. Heute ist Oma da.", "Besuch ist gleich fertig."]);
+    /* The arrival likewise: the title, never the day's sentence. */
+    const coming = { ...evening, title: "Besuch", symbols: [kita], speech: "Heute ist Oma da." };
+    expect(said([coming, named], at("17:50"), house([], [oma]))[1]).toBe("Gleich kommt Besuch.");
   });
 
   it("is not the bracket around supper", () => {

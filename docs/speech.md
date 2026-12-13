@@ -84,6 +84,12 @@ promise about a clock time. So the edge days are what the days between them are,
 a fact about the day. The first day says *und Oma kommt* from the time she
 arrives, and nothing about her before. Said all day, it had the board telling the
 afternoon *Heute ist Malte zu Besuch* about a Malte due at six.
+Around those two times it follows the rules every appointment follows:
+*Gleich kommt Besuch* in the quarter of an hour before the arrival, *Danach kommt
+Besuch* behind what is running, and *Besuch ist gleich fertig* in the last quarter
+of an hour before the leaving time — said by the title, because its `speech` is
+the day's sentence and would come out as *Gleich kommt Heute ist Oma da*. Never
+addressed to the guest, and never *gleich fertig* at bedtime on the first day.
 The last day says *und Oma fährt heute wieder* until the time
 she goes, and after that it says nothing about her. *Heute* comes back for that
 one clause, because on that morning it carries the news: she is still here, and
