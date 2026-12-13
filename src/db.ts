@@ -1,7 +1,7 @@
 import { openDB, type DBSchema, type IDBPDatabase } from "idb";
 import { adopt, adopted, type Cursor, file, type Filed, isBarred, isStore, type Kind, KINDS, look, pushKind, readKind, readOne, stamps, unfile } from "./folder.js";
 import { equal, merge3 } from "./merge.js";
-import { addDays, cameFrom, edgesOn, expand, iso, isDerived, notAtHome, occurrences, type Card, type Appointment, type Pattern, type Person, type Series, type Settings, type Household, type Shape, type SymbolRef } from "./model.js";
+import { addDays, cameFrom, edgesOn, expand, iso, isDerived, notAtHome, occurrences, type Card, type Appointment, type Pattern, type Person, type Series, type Settings, type Household, HOUSEHOLD, type Shape, type SymbolRef } from "./model.js";
 import { changes } from "@lautstark/werkzeuge/changed";
 
 /* IndexedDB through `idb`, a store per kind with real indexes — the family's
@@ -71,7 +71,7 @@ let opening: Promise<IDBPDatabase<Wochenwerk>> | null = null;
    this promise, so whatever the reason, not having opened by now is the thing
    worth saying, and the only screen that can say it is the one being looked at. */
 const PATIENCE = 4000;
-const db = () => (opening ??= waiting(openDB<Wochenwerk>("wochenwerk", 11, {
+const db = () => (opening ??= waiting(openDB<Wochenwerk>("wochenwerk", 12, {
   async upgrade(database, from, _to, transaction) {
     if (from < 1) {
       const appointments = database.createObjectStore("appointments", { keyPath: "id" });
@@ -184,13 +184,23 @@ const db = () => (opening ??= waiting(openDB<Wochenwerk>("wochenwerk", 11, {
        device to deliver writes it, and every other device meets that copy and is
        merged field by field (ADR 006): a place set on the laptop and a voice set
        at the wall both survive. */
-    if (from >= 6 && from < 11) {
+    /* Version 12 is the same, under a key the folder can file. Version 11 kept
+       the old key, `household`, and sicherung names a file after its record's id
+       and takes only a UUID — so the delivery threw, and it threw inside the
+       settling every read of the folder starts with: no device read the folder
+       again until it was fixed. The record moves to `ONLY`, and the row that
+       could never be paid goes with it. A browser that ran 11 and one that
+       skipped it end up the same. */
+    if (from >= 6 && from < 12) {
       const kept = transaction.objectStore("settings");
-      const record = await kept.get(ONLY) as (Settings & { id: string; updatedAt?: number }) | undefined;
+      const rows = transaction.objectStore("waiting");
+      const record = (await kept.get(ONLY) ?? await kept.get(BEFORE)) as (Settings & { id: string; updatedAt?: number }) | undefined;
+      await kept.delete(BEFORE);
+      await rows.delete(`einstellungen/${BEFORE}`);
       if (record) {
         const at = Date.now();
-        await kept.put({ ...record, updatedAt: record.updatedAt ?? at });
-        await transaction.objectStore("waiting").put({ id: `einstellungen/${ONLY}`, kind: "einstellungen", record: ONLY, gone: false, at, base: null });
+        await kept.put({ ...record, id: ONLY, updatedAt: record.updatedAt ?? at });
+        await rows.put({ id: `einstellungen/${ONLY}`, kind: "einstellungen", record: ONLY, gone: false, at, base: null });
       }
     }
   },
@@ -641,7 +651,14 @@ export async function settleUp(): Promise<{ sent: number; clashed: Waiting[] }> 
      change was there first the two are merged, and the person is told where
      something of either had to give way. */
   for (const row of await owing()) {
-    const { landed, wrote, met } = await reconcile(row);
+    /* A row that throws stays owed, and the rest are paid and the folder read
+       all the same. One record the folder would not take — the settings under a
+       key it refuses, on 2026-12-13 — used to throw out of here, and with it
+       out of every sync: the board stopped hearing of anybody's change. */
+    let outcome: Awaited<ReturnType<typeof reconcile>>;
+    try { outcome = await reconcile(row); }
+    catch (error) { console.warn(`Wochenwerk: ${row.id} konnte nicht in den Ordner`, error); continue; }
+    const { landed, wrote, met } = outcome;
     if (!landed) return { sent, clashed };
     if (met) { clashed.push(row); tell(met); } else if (wrote) sent += 1;
   }
@@ -906,7 +923,11 @@ export async function clearAll(): Promise<void> {
 /* One household, so one record, under a constant key. A settings store keyed by
    anything else would be a store of settings, which is how a second answer to the
    same preference gets written and then read by whichever half asks first. */
-const ONLY = "household";
+/* A UUID, because it is also the name of its file in the folder, and the folder
+   files only UUIDs (ADR 008). Fixed, so every device files the one record. The
+   key it had before it was filed, which version 12 moves it from, is `BEFORE`. */
+const ONLY = HOUSEHOLD;
+const BEFORE = "household";
 export async function settings(): Promise<Settings> {
   const { id: _, updatedAt: _at, ...saved } = (await (await db()).get("settings", ONLY)) ?? { id: ONLY, updatedAt: 0 };
   return saved;

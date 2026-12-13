@@ -17,7 +17,11 @@ const put_ = (kind: Kind, record: Record_) => {
   const at = there[kind].findIndex(item => item.id === record.id);
   if (at < 0) there[kind].push(structuredClone(record)); else there[kind][at] = structuredClone(record);
 };
-/* What a file in the folder is: JSON, so a field set to `undefined` is not in it. */
+/* What a file in the folder is: JSON, so a field set to `undefined` is not in it.
+   And named after its id, which sicherung takes only as a UUID: version 11 filed
+   the settings as `household`, the real folder threw, and no sync got past it. */
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const named = (id: string) => { if (!UUID.test(id)) throw new TypeError(`a record's id must be a UUID to be found again, not "${id}"`); };
 const asFiled = (record: Record_) => JSON.parse(JSON.stringify(record)) as Record_;
 
 vi.mock("../src/folder.js", () => ({
@@ -27,19 +31,20 @@ vi.mock("../src/folder.js", () => ({
   isBarred: () => false,
   adopted: async () => true,
   adopt: async () => ({ adopted: true, written: 0 }),
-  file: async (kind: Kind, record: Record_) => { put_(kind, asFiled(record)); return true; },
+  file: async (kind: Kind, record: Record_) => { named(record.id); put_(kind, asFiled(record)); return true; },
   unfile: async (kind: Kind, id: string) => { there[kind] = there[kind].filter(item => item.id !== id); return true; },
   pushKind: async (kind: Kind, records: Record_[]) => { there[kind] = records.map(asFiled); return true; },
   stamps: async (kind: Kind) => new Map(there[kind].map(item => [item.id, item.updatedAt])),
   readKind: async (kind: Kind) => there[kind].map(item => structuredClone(item)),
   look: async () => ({ changes: [], cursor: { other: 0 }, full: true }),
-  readOne: async (kind: Kind, id: string) => structuredClone(there[kind].find(item => item.id === id) ?? null),
+  readOne: async (kind: Kind, id: string) => { named(id); return structuredClone(there[kind].find(item => item.id === id) ?? null); },
   reconnect: async () => undefined,
 }));
 
 /* A browser as it was before version 11: its settings in its own database and
-   nowhere else. Written before db.ts is imported, so that its first open is the
-   upgrade every existing browser goes through. */
+   nowhere else, under the key they had then. Written before db.ts is imported, so
+   that its first open is the upgrade every existing browser goes through. */
+const ONE = "e1257e11-0000-4000-a000-000000000000";
 const wall = { voice: "azure:de-DE-AmalaNeural", azure: { key: "schluessel", region: "germanywestcentral" }, metacomRendering: "PNG_ohne_Rahmen" };
 {
   const before = await openDB("wochenwerk", 10, {
@@ -57,7 +62,7 @@ const wall = { voice: "azure:de-DE-AmalaNeural", azure: { key: "schluessel", reg
 
 /* The laptop got there first: the place it was given is already in the folder. */
 const place = { lat: 53.5, lon: 9.8, name: "Hamburg-Neugraben" };
-put_("einstellungen", { id: "household", updatedAt: 1, voice: wall.voice, metacomRendering: wall.metacomRendering, weather: place });
+put_("einstellungen", { id: ONE, updatedAt: 1, voice: wall.voice, metacomRendering: wall.metacomRendering, weather: place });
 
 const { delivered, owed, pullFromFolder, saveSettings, settings, settleUp } = await import("../src/db.js");
 
@@ -69,7 +74,8 @@ describe("a browser's settings from before they were filed", () => {
     expect(await settings()).toEqual({ ...wall, weather: place });
     expect(await owed()).toBe(0);
     const [filed] = there.einstellungen;
-    expect({ ...filed, updatedAt: 0 }).toEqual({ id: "household", updatedAt: 0, ...wall, weather: place });
+    expect({ ...filed, updatedAt: 0 }).toEqual({ id: ONE, updatedAt: 0, ...wall, weather: place });
+    expect(there.einstellungen).toHaveLength(1);
   });
 });
 

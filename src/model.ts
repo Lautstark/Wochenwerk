@@ -560,3 +560,6 @@ export type Settings = {
 /** The settings as they are stored and filed: one record, under one key, stamped
     like every other record so that two devices' changes can be told apart. */
 export type Household = Settings & { id: string; updatedAt: number };
+/* Its key, and the name of its file in the folder, which files only UUIDs
+   (ADR 008). Fixed, so that every device files the one record. */
+export const HOUSEHOLD = "e1257e11-0000-4000-a000-000000000000";

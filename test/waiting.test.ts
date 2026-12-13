@@ -23,6 +23,8 @@ let journal: { kind: Kind; id: string; what: "changed" | "went" }[] | null = nul
 let wholeReads = 0;
 /* Titles the folder will not take, for a write that fails on its own. */
 const refused = new Set<string>();
+/* Titles the folder throws on, the way it throws on a name that is not a UUID. */
+const throwing = new Set<string>();
 
 const put_ = (kind: Kind, record: Record_) => {
   const at = there[kind].findIndex(item => item.id === record.id);
@@ -38,6 +40,7 @@ vi.mock("../src/folder.js", () => ({
   adopt: async () => ({ adopted: true, written: 0 }),
   file: async (kind: Kind, record: Record_) => {
     await writing;
+    if (throwing.has(record.title ?? "")) throw new TypeError("a record's id must be a UUID to be found again");
     if (away || refused.has(record.title ?? "")) return false;
     put_(kind, record);
     return true;
@@ -81,6 +84,7 @@ beforeEach(async () => {
   journal = null;
   writing = Promise.resolve();
   refused.clear();
+  throwing.clear();
   for (const kind of Object.keys(there) as Kind[]) there[kind] = [];
   await clearAll();
   /* Emptying the calendar is itself something the folder is owed, and a test that
@@ -185,6 +189,25 @@ describe("when the same record was changed on both sides", () => {
     await settleUp();
     expect(await owed()).toBe(0);
     expect((await settleUp()).clashed).toEqual([]);
+  });
+});
+
+describe("a record the folder throws on", () => {
+  /* 2026-12-13: the settings went to the folder under a name it refuses, the
+     write threw, and it threw out of the settling that every sync starts with.
+     No device read the folder again. */
+  it("stays owed, and the rest is written and the folder read all the same", async () => {
+    away = true;
+    await put(appointment("Kaputt"));
+    await put(appointment("Waffeln backen"));
+    away = false;
+    throwing.add("Kaputt");
+    const elsewhere = appointment("Turnen");
+    put_("termine", elsewhere);
+    await pullFromFolder();
+    expect(there.termine.map(item => item.title).sort()).toEqual(["Turnen", "Waffeln backen"]);
+    expect((await week(monday)).map(item => item.title).sort()).toEqual(["Kaputt", "Turnen", "Waffeln backen"]);
+    expect(await owed()).toBe(1);
   });
 });
 

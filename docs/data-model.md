@@ -151,7 +151,8 @@ the settings to say — its presence is the switch, and switching it off removes
 it). All of them are absent until somebody answers them.
 
 **Filed in the folder like a record** (ADR 008). Where the household chose a
-folder, the record is `einstellungen/household.json` there, stamped with
+folder, the record is `einstellungen/e1257e11-0000-4000-a000-000000000000.json`
+there (a fixed UUID, because the folder files only UUIDs), stamped with
 `updatedAt` and saved through the same funnel as a card or a person: owed to the
 folder, delivered after, and merged field by field with another device's change
 (ADR 006). So a place typed into the calendar on the laptop reaches the board on

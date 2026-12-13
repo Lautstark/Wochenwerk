@@ -20,7 +20,8 @@ preference the household has made".
 ## Decision
 
 The settings record is filed in the folder as a fifth kind, `einstellungen`,
-with one file, `household.json`. It is stamped with `updatedAt` and saved
+with one file, named after a fixed UUID (`e1257e11-0000-4000-a000-000000000000`),
+because sicherung files a record only under a UUID. It is stamped with `updatedAt` and saved
 through `keep`, like a card or a person. So it is owed to the folder, delivered
 after (ADR 005), and merged field by field where two devices changed it at once
 (ADR 006). A pull brings another device's change in, as with any record.
@@ -58,6 +59,21 @@ change made elsewhere at the same time.
 A browser with no folder keeps the row and owes it to nobody. It shows nothing,
 because what is owed is only counted where there is a folder. If a folder is
 connected later, the row carries the settings into it.
+
+## What went wrong first
+
+The first version (database version 11, `9708d65`) filed the record under its old
+key, `household`. Sicherung refuses a record whose id is not a UUID, and it
+refuses by throwing. The delivery ran inside `settleUp`, which every read of the
+folder starts with, and nothing caught the throw there. So from that deploy on, no
+device read the folder at all. The board showed only what it already held, and
+the settings never arrived. The tests had mocked the folder without that rule.
+
+Version 12 (`ONLY` is now a UUID) moves the record and replaces the row that could
+never be paid. `settleUp` now leaves a row that throws owed and goes on with the
+rest and with the read, so one record the folder will not take can no longer cut
+a device off. The folder mocks in the tests now refuse a name that is not a UUID,
+as the real folder does.
 
 ## Consequences
 

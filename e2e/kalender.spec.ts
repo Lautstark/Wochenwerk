@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { at, openCalendar, person, stubSpeech, timed, TUESDAY, WEEK } from "./seed.js";
+import { HOUSEHOLD } from "../src/model.js";
 
 /*
  * The calendar, as a person uses it.
@@ -748,11 +749,11 @@ test("the weather is off until a place is searched for and picked, and the place
   await weather.getByRole("button", { name: "Ändern" }).click();
   await expect(weather.getByRole("searchbox", { name: "Ort" })).toBeVisible();
   /* One decimal and no more: about ten kilometres, a town and not a street. */
-  const stored = await page.evaluate(async () => {
+  const stored = await page.evaluate(async key => {
     const db = await new Promise<IDBDatabase>((ok, no) => { const r = indexedDB.open("wochenwerk"); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
-    const read = db.transaction("settings").objectStore("settings").get("household");
+    const read = db.transaction("settings").objectStore("settings").get(key);
     return new Promise<unknown>(ok => { read.onsuccess = () => { ok((read.result as { weather?: unknown }).weather); db.close(); }; });
-  });
+  }, HOUSEHOLD);
   expect(stored).toEqual({ lat: 50.1, lon: 8.7, name: "Musterstadt", where: "Hessen, Deutschland" });
 
   await page.reload();

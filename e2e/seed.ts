@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, type Locator, type Page } from "@playwright/test";
-import type { Appointment, Card, Person, Series, Settings, SymbolRef } from "../src/model.js";
+import { HOUSEHOLD, type Appointment, type Card, type Person, type Series, type Settings, type SymbolRef } from "../src/model.js";
 
 /*
  * What the behaviour specs share: a fixed moment, an invented week, and the
@@ -101,7 +101,7 @@ export type Seed = {
  * household would have reached by planning.
  */
 export async function seed(page: Page, data: Seed): Promise<void> {
-  await page.evaluate(async data => {
+  await page.evaluate(async ({ data, key }) => {
     const db = await new Promise<IDBDatabase>((ok, no) => {
       const request = indexedDB.open("wochenwerk");
       request.onsuccess = () => ok(request.result);
@@ -112,10 +112,10 @@ export async function seed(page: Page, data: Seed): Promise<void> {
     for (const record of data.cards ?? []) writing.objectStore("cards").put(record);
     for (const record of data.people ?? []) writing.objectStore("people").put(record);
     for (const record of data.series ?? []) writing.objectStore("series").put(record);
-    if (data.settings) writing.objectStore("settings").put({ ...data.settings, id: "household" });
+    if (data.settings) writing.objectStore("settings").put({ ...data.settings, id: key, updatedAt: 1 });
     await new Promise<void>((ok, no) => { writing.oncomplete = () => ok(); writing.onerror = () => no(writing.error); });
     db.close();
-  }, data);
+  }, { data, key: HOUSEHOLD });
 }
 
 /** The board at `/`, empty or with a week in it. */
