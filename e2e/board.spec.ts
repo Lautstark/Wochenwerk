@@ -96,15 +96,16 @@ test("each day is a field of its own colour, and a day that is over has faded", 
   expect(await dimming("MI")).toBe(await dimming("DI"));
 });
 
-test("the head of the daypart rail carries the season, and it turns with the month", async ({ page }) => {
+test("the month lies on the week, and it turns on the first", async ({ page }) => {
   /* The seeded week straddles the first of September: Monday is the last day of
-     summer and Tuesday the first of autumn. */
-  const season = page.locator(".rail-head .season");
+     August and Tuesday the first of September. The strip follows today. */
+  const strip = page.locator(".week > .saum");
   await openBoard(page, week());
-  await expect(season).toHaveAttribute("data-season", "herbst");
+  await expect(strip).toHaveAttribute("data-month", "09");
+  await expect(page.locator(".rail-head .season")).toHaveCount(0);
   await at(page, "09:30", WEEK[0]);
   await page.reload();
-  await expect(season).toHaveAttribute("data-season", "sommer");
+  await expect(strip).toHaveAttribute("data-month", "08");
 });
 
 test("a card's height is its duration", async ({ page }) => {
