@@ -141,7 +141,9 @@ morning is a little way into the next one. That is what a two-year-old sees: Mal
 is in the bar from Sunday on, and the bar starts late that day. An earlier draft
 drew those two days as cards in the column, which was exact about the hours and
 left the visit out of the band on the two days it began and ended. The calendar's
-band writes the times beside the name: *ab 18:00*, *bis 10:00*.
+band writes both ends beside the name, with their day, in whichever week it is
+looked at: *ab So 13.12. 18:00 · bis So 20.12. 10:00*. The board never shows a
+date.
 
 Either time may stay empty, and that end of the stretch is then a whole day.
 A visit that has been here all week and leaves on Sunday at ten has no time on

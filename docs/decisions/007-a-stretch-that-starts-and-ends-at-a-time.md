@@ -55,8 +55,8 @@ stretch is there for. On the first Sunday it begins where six o'clock stands in
 the board's day, most of the way across, and on the last Sunday it ends where
 ten o'clock stands. The band has no clock. A two-year-old reads a bar that
 starts late on Sunday and stops early on the next Sunday, and Malte is in it
-from the moment the bar is. The calendar writes the times into its own band
-instead: *ab 18:00*, *bis 10:00*.
+from the moment the bar is. The calendar writes both ends into its own band
+instead, with their day: *ab So 13.12. 18:00 · bis So 20.12. 10:00*.
 
 An earlier version of this decision drew the two edge days as cards in the
 column, from six until bedtime and from getting up until ten. That was right

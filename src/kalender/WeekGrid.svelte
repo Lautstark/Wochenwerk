@@ -5,7 +5,7 @@
      three of those which combine. Three marks, because a colour cannot say two
      things at once. */
   import { banded, board, bornOn, clock, dayLabel, drawnSymbols, iso, lanesOf, runsOf, snapped, titleOf, undecided,
-    weekdays, type Appointment } from "../model.js";
+    weekdays, type Appointment, type Run } from "../model.js";
   import { personById, shown } from "../store.svelte.js";
   import { everyMinute } from "../minutes.js";
   import Face from "../pieces/Face.svelte";
@@ -20,6 +20,22 @@
     onopen: (appointment: Appointment) => void;
     oncreate: (date: string, start?: string) => void;
   } = $props();
+
+  /* Both ends of a stretch with times, with their day, whichever of its days
+     this week shows. A band that only says „ab 18:00" in the week it starts
+     leaves the end to be found by paging; „bis 10:00" alone, a week later, does
+     not say which day. The board never says either — it has no dates — but
+     this is the parents' page. */
+  const dayOf = (date: string) => {
+    const day = weekdays[(new Date(`${date}T00:00`).getDay() + 6) % 7]!;
+    return `${day[0]}${day.slice(1).toLowerCase()} ${dayLabel(date)}`;
+  };
+  function stretchTimes(run: Run): string {
+    const rule = run.appointment.series ? current.series.get(run.appointment.series) : undefined;
+    if (!rule || !(rule.arrives || rule.leaves)) return "";
+    return [rule.arrives && `ab ${dayOf(rule.from)} ${rule.arrives}`, rule.leaves && `bis ${dayOf(rule.until)} ${rule.leaves}`]
+      .filter(Boolean).join(" · ");
+  }
 
   let current = $derived(shown());
   let days = $derived(visible ?? current.dates);
@@ -74,6 +90,6 @@
 
 <div class="cal" style="--days:{days.length}">
   <div class="cal__head"><div class="cal__corner"></div>{#each days as date}<div class="cal__day{date === today ? " cal__day--today" : ""}"><b>{weekdays[current.dates.indexOf(date)]}</b><span>{String(Number(date.slice(8)))}</span></div>{/each}</div>
-  <div class="cal__whole" style="--lanes:{lanes}"><div class="cal__corner">ganztags</div>{#each days as date, index}<button class="cal__whole-rule" type="button" aria-label="Ganztägig am {dayLabel(date)} anlegen" style="grid-column: {index + 2}" onclick={() => oncreate(date)}></button>{/each}{#each runs as run}{@const item = run.appointment}{@const first = drawnSymbols(item, current.cards)[0]}<button class={`whole ${kindOf(item)}${run.before ? " whole--from" : ""}${run.after ? " whole--into" : ""}`.replace(/\s+/g, " ").trim()} type="button" style="grid-column: {days.indexOf(run.days[0]) + 2} / span {run.days.length}; grid-row: {run.lane + 1}" onclick={() => onopen(item)}>{#if first}<Picture symbol={first} name={first.label} />{/if}<span class="whole__name">{titleOf(item, current.cards, current.people) || "Ganztägig"}</span>{#if run.arrives || run.leaves}<span class="whole__when">{[run.arrives && `ab ${run.arrives}`, run.leaves && `bis ${run.leaves}`].filter(Boolean).join(" · ")}</span>{/if}{#if item.people.length}<span class="whole__who">{#each item.people.slice(0, 3) as id}{@const person = personById(id)}<span class="whole__face"><Face {person} size="sm" />{#if person && bornOn(person, run.days[0])}<span class="crown">👑</span>{/if}</span>{/each}</span>{/if}</button>{/each}</div>
+  <div class="cal__whole" style="--lanes:{lanes}"><div class="cal__corner">ganztags</div>{#each days as date, index}<button class="cal__whole-rule" type="button" aria-label="Ganztägig am {dayLabel(date)} anlegen" style="grid-column: {index + 2}" onclick={() => oncreate(date)}></button>{/each}{#each runs as run}{@const item = run.appointment}{@const first = drawnSymbols(item, current.cards)[0]}<button class={`whole ${kindOf(item)}${run.before ? " whole--from" : ""}${run.after ? " whole--into" : ""}`.replace(/\s+/g, " ").trim()} type="button" style="grid-column: {days.indexOf(run.days[0]) + 2} / span {run.days.length}; grid-row: {run.lane + 1}" onclick={() => onopen(item)}>{#if first}<Picture symbol={first} name={first.label} />{/if}<span class="whole__name">{titleOf(item, current.cards, current.people) || "Ganztägig"}</span>{#if stretchTimes(run)}<span class="whole__when">{stretchTimes(run)}</span>{/if}{#if item.people.length}<span class="whole__who">{#each item.people.slice(0, 3) as id}{@const person = personById(id)}<span class="whole__face"><Face {person} size="sm" />{#if person && bornOn(person, run.days[0])}<span class="crown">👑</span>{/if}</span>{/each}</span>{/if}</button>{/each}</div>
   <div class="cal__body"><div class="cal__gutter">{#each hours as hour}<div class="cal__hour" style="height: {HOUR}px"><span>{clock(hour)}</span></div>{/each}</div>{#each days as date}<div class="cal__col{date === today ? " cal__col--today" : ""}" role="presentation" style="height: {((span.to - span.from) / 60) * HOUR}px" onclick={event => pressedColumn(event, date)}>{#each hours as _, index}<div class="cal__rule" style="top: {index * HOUR}px"></div>{/each}{#if date === today && at >= span.from && at <= span.to}<div class="cal__now" style="top: {((at - span.from) / 60) * HOUR}px"></div>{/if}{#each lanesOf(current.appointments.filter(item => item.date === date && !banded(item))) as { appointment, lane, lanes }}{@const top = ((snapped(appointment.start!) - span.from) / 60) * HOUR}{@const tall = Math.max(26, ((snapped(appointment.end!) - snapped(appointment.start!)) / 60) * HOUR)}{@const name = titleOf(appointment, current.cards, current.people) || (undecided(appointment) ? "Auswahl" : "Termin")}{@const width = 100 / lanes}<button class={`event ${kindOf(appointment)}${tall < 40 ? " event--tight" : ""}`.trim()} type="button" title="{name} · {appointment.start}–{appointment.end}" style="top: {top}px; height: {tall - 2}px; left: calc({lane * width}% + 2px); width: calc({width}% - 4px)" onclick={() => onopen(appointment)}><span class="event__name">{name}</span><span class="event__who">{#each appointment.people as id}<Face person={personById(id)} size="sm" />{/each}</span></button>{/each}</div>{/each}</div>
 </div>

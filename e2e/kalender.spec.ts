@@ -369,14 +369,14 @@ test("a visit from one Sunday evening to the next Sunday morning is one stretch 
      the column under the hours. */
   const band = (page: Page) => week(page).locator(".whole").filter({ hasText: "Besuch" });
   await expect(band(page)).toHaveCount(1);
-  await expect(band(page)).toContainText("ab 18:00");
+  await expect(band(page)).toContainText("ab So 6.9. 18:00 · bis So 13.9. 10:00");
   await expect(week(page).locator(".event").filter({ hasText: "Besuch" })).toHaveCount(0);
 
   /* The week after: one band from Monday to Sunday, saying until when. */
   await page.getByRole("button", { name: "›" }).click();
   await expect(page.getByText("7.9. – 13.9. 2026")).toBeVisible();
   await expect(band(page)).toHaveCount(1);
-  await expect(band(page)).toContainText("bis 10:00");
+  await expect(band(page)).toContainText("ab So 6.9. 18:00 · bis So 13.9. 10:00");
   const morning = band(page);
 
   /* Opened from any of its days, it is the stretch: from where it starts to
@@ -395,7 +395,7 @@ test("a visit from one Sunday evening to the next Sunday morning is one stretch 
   await again.getByRole("button", { name: "Fertig" }).click();
   await page.getByRole("dialog", { name: "Zeitraum ändern" }).getByRole("button", { name: "Ändern" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(band(page)).toContainText("bis 11:00");
+  await expect(band(page)).toContainText("bis Sa 12.9. 11:00");
 });
 
 test("a stretch can end at a time and begin all day, with Von left empty", async ({ page }) => {
@@ -416,7 +416,7 @@ test("a stretch can end at a time and begin all day, with Von left empty", async
   /* One band over the whole week, saying only until when. */
   const band = week(page).locator(".whole").filter({ hasText: "Besuch" });
   await expect(band).toHaveCount(1);
-  await expect(band).toContainText("bis 10:00");
+  await expect(band).toContainText("bis So 6.9. 10:00");
   await expect(band).not.toContainText("ab ");
 
   await band.click();
