@@ -55,6 +55,10 @@ const FRAMES = {
   nothing: "Gerade ist nichts geplant.",
   soon: "Gleich kommt",
   after: "Danach kommt",
+  /* The same two, after a name — for two things that start together, one per
+     child, the way *nowFor* addresses two that run together. */
+  soonFor: ", gleich kommt",
+  afterFor: ", danach kommt",
   again: "Danach kommt wieder",
   soonChoose: "Gleich darfst du aussuchen.",
   afterChoose: "Danach darfst du aussuchen.",
@@ -202,7 +206,14 @@ const ownSentence = (appointment: Appointment, moment: Moment): Utterance | unde
   return said ? utter(own(said)) : undefined;
 };
 
-const byStart = (a: Appointment, b: Appointment) => snapped(a.start!) - snapped(b.start!) || snapped(a.end!) - snapped(b.end!);
+/* Two which fill the same hour come out in one order on every press and every
+   day, rather than in whatever order they were read: by title first, since a
+   weekly pair writes a new id each day and the child should hear the same two
+   in the same order every morning, and by id where even that is the same. */
+const tie = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+const byStart = (a: Appointment, b: Appointment) =>
+  snapped(a.start!) - snapped(b.start!) || snapped(a.end!) - snapped(b.end!)
+  || tie(a.title ?? "", b.title ?? "") || tie(a.id, b.id);
 const timedOn = (week: Appointment[], date: string) => week.filter(item => item.date === date && !allDay(item)).sort(byStart);
 /* Before the first mark it is still morning: the rail leaves all four marks small
    until eight, but there is no fifth word for a child to hear at half past six. */
@@ -603,16 +614,42 @@ function nextLine(week: Appointment[], at: Date, now: string, running: Appointme
      nothing yet. */
   const inside = minute(next.start!) < minute(until);
   if (!soon && (!running.length || inside || wait > HORIZON)) return [];
-  if (undecided(next)) return [ahead(next, soon, household)];
-  const written = ownSentence(next, soon ? "soon" : "after");
+
+  /* *Kita ist gleich fertig. Gleich kommt Pizza* said one word twice in a breath,
+     and the second one is the less exact of the two: what is coming starts when
+     what is ending stops, which is what *danach* says. So where every sentence in
+     the *now* slot is the ending one and this starts after them, it is *danach*,
+     however close it is on the clock. */
+  const ending = running.length > 0 && !inside && running.every(item => minute(item.end!) - minute(now) <= board.snap);
+  const close = soon && !ending;
+
+  /* Two things can start together as well as run together — one child to the
+     Kita and the other at home, both at nine — and the same rule holds for them:
+     both are said, one sentence each, addressed, in the order of the day. Before,
+     whichever the sort put first was announced, and which one that was came down
+     to the order the records were read in: the same two mornings said *Gleich
+     kommt Kita* on one day and *Gleich kommt Zu Hause* on another. What starts
+     together and nests — a Turnen half hour at the start of a Kita day — is still
+     the innermost alone, and past the ceiling it is one, without a name. */
+  const starting = innermost(timedOn(week, iso(at)).filter(item => item.start! > now && snapped(item.start!) === snapped(next.start!)));
+  const coming = starting.length > TOGETHER ? [starting[0]!] : starting;
+  const address = coming.length > 1;
+  return coming.flatMap(item => comingFor(item, close, household, address));
+}
+
+/* One sentence about one thing that is coming. Not *close* means something is
+   running and this starts after it — `nextLine` has sent every gap and everything
+   inside home — so *danach* always has the thing it follows. */
+function comingFor(next: Appointment, close: boolean, household: Household, address: boolean): Utterance[] {
+  if (undecided(next)) return [ahead(next, close, household)];
+  const written = ownSentence(next, close ? "soon" : "after");
   if (written) return [about(next, written)];
   const said = spokenName(next, household.cards);
   if (!said) return [];
-  /* Not *soon* means something is running and this starts after it — the line
-     above has sent every gap and everything inside home — so *danach* always has
-     the thing it follows. */
-  const when = soon ? FRAMES.soon : FRAMES.after;
-  return [about(next, utter(fixed(when), own(said), ...(next.chosen ? [fixed(FRAMES.decided)] : [])))];
+  const people = peopleOn(next, household);
+  const who = address && people.length === 1 ? own(people[0]!.name) : undefined;
+  const when = who ? [who, fixed(close ? FRAMES.soonFor : FRAMES.afterFor)] : [fixed(close ? FRAMES.soon : FRAMES.after)];
+  return [about(next, utter(...when, own(said), ...(next.chosen ? [fixed(FRAMES.decided)] : [])))];
 }
 
 /* A choice nobody has answered yet, still to come. Named, so there is something
@@ -784,6 +821,16 @@ export function couldSay(word: string, shape: Shape = {}): Possible[] {
     { text: who ? line(who, fixed(FRAMES.comma), w, fixed(FRAMES.ending)) : line(w, fixed(FRAMES.ending)), when: "in der letzten Viertelstunde", moment: "ending" },
     { text: line(fixed(FRAMES.soon), w, ...tail), when: "bis 20 Minuten vorher", moment: "soon" },
     { text: line(fixed(FRAMES.after), w, ...tail), when: "wenn etwas anderes läuft", moment: "after" },
+    /* The bracket resuming after an hour inside it. Listed so it is prepared like
+       the rest: it was the one sentence about a record that was only ever spoken
+       at the press. Not the household's to rewrite — it is about the hour inside
+       as much as about this. */
+    { text: line(fixed(FRAMES.again), w), when: "wenn darin etwas anderes zu Ende geht" },
+  );
+  /* Addressed, for the morning two things start together, one for each child. */
+  if (who) possible.push(
+    { text: line(who, fixed(FRAMES.soonFor), w, ...tail), when: "bis 20 Minuten vorher, wenn gleichzeitig noch etwas beginnt" },
+    { text: line(who, fixed(FRAMES.afterFor), w, ...tail), when: "wenn etwas anderes läuft und gleichzeitig noch etwas beginnt" },
   );
   /* Only a card can be the answer to a question: an appointment's own word is
      never laid at the slot, so it is never said back. */

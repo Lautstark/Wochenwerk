@@ -241,6 +241,8 @@ about something.
 | within ~20 minutes | *Gleich kommt Kita.* |
 | further off, but soon after what is running | *Danach kommt Kita.* |
 | starts before what is running has ended, and not within ~20 minutes | nothing — it is not *after* anything |
+| what is running is nearly over, and this starts after it | *Kita ist gleich fertig. Danach kommt Pizza.* — never *gleich* twice in a breath |
+| two start together, side by side | *Emma, gleich kommt Kita. Mia, gleich kommt Zu Hause.* — both, addressed, in the same order every day |
 | nothing near | nothing — the next slot goes quiet, whatever is running |
 | next is an open choice | *Danach darfst du aussuchen: Laufrad fahren oder Spielplatz. Was möchtest du tun?* |
 | next is an open choice the cards of which cannot all be named | *Danach darfst du aussuchen.* |
@@ -272,6 +274,19 @@ So in a gap it is one question: is the wait short enough to promise, or is there
 nothing to say yet. *Dann kommt* is gone, and with it *Dann darfst du aussuchen* —
 two clips fewer to record, and one word fewer for a child to tell apart from
 *gleich*.
+
+**Two that start together are said together.** The rule for two that run beside
+each other holds the moment before as well: one child to the Kita and the other at
+home, both at nine, is two sentences with a name each. Before, whichever the sort
+put first was the only one said, and which one that was came down to the order
+the records were read in — the same two mornings said *Gleich kommt Kita* on one
+day and *Gleich kommt Zu Hause* on another. Ties now break by title, so a weekly
+pair comes out in the same order every morning.
+
+**After *gleich fertig* it is *danach*.** *Kita ist gleich fertig. Gleich kommt
+Pizza* says one word twice in a breath, and the second one is the less exact: the
+pizza starts when the Kita stops. Where the *now* slot is saying that everything
+running is nearly over, what follows it is *danach*, however close it is.
 
 **What starts inside the running stretch is not *danach*.** The wait is measured
 from the end of what is running, and a thing that begins before that end made it
@@ -518,7 +533,7 @@ is *played* as a frame and a word: one clip after the other, in the order
 `announce` returns them. `Utterance.parts` is that order and `Utterance.text` is
 how the same thing reads.
 
-**Ninety-six clips exist before anything is planned**, and `vocabulary()` is
+**Ninety-eight clips exist before anything is planned**, and `vocabulary()` is
 the list: every frame, the twenty-eight weekday-and-daypart words — one clip each
 so that no seam ever falls inside a word — the twelve ages, and eighteen weather
 clauses. Those are whole clauses, nine that open the sentence (*Draußen scheint

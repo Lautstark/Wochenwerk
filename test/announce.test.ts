@@ -370,6 +370,26 @@ describe("what comes next", () => {
     expect(said(week, at("09:00"), house())[2]).toBe("Danach kommt Turnen.");
   });
 
+  it("says both of two things that start together, each to its own child", () => {
+    /* One child to the Kita, the other at home, both at nine. Whichever the sort
+       put first used to be the only one said — and which that was depended on
+       the order the records were read in. */
+    const home = house([], [person("e", "Emma"), person("m", "Mia")]);
+    const day = [appointment("09:00", "14:00", { title: "Kita", people: ["e"], id: "b" }),
+      appointment("09:00", "14:00", { title: "Zu Hause", people: ["m"], id: "a" })];
+    expect(said(day, at("08:45"), home)).toEqual(["Es ist Dienstagmorgen.", "Emma, gleich kommt Kita.", "Mia, gleich kommt Zu Hause."]);
+    expect(said([...day].reverse(), at("08:45"), home)).toEqual(said(day, at("08:45"), home));
+  });
+
+  it("says danach, not gleich, behind a sentence that already said gleich fertig", () => {
+    /* *Kita ist gleich fertig. Gleich kommt Pizza* — one word twice, and the
+       second the less exact: the pizza starts when the Kita stops. */
+    const day = [appointment("09:00", "13:00", { title: "Kita" }), appointment("13:00", "16:30", { title: "Pizza" })];
+    expect(said(day, at("12:45"), house())).toEqual(["Es ist Dienstagmittag.", "Kita ist gleich fertig.", "Danach kommt Pizza."]);
+    /* Still *gleich* before the last quarter, where the now sentence says *jetzt*. */
+    expect(said(day, at("12:40"), house())).toEqual(["Es ist Dienstagmittag.", "Jetzt ist Kita.", "Gleich kommt Pizza."]);
+  });
+
   it("does not say danach about what starts before the running thing ends", () => {
     /* The same day, at nine: *Emma, jetzt ist Kita. Danach kommt Turnen*,
        two hours early and about something that is not after the Kita at all.
@@ -644,7 +664,10 @@ describe("what a word can turn up in", () => {
     /* Every line is about the word. "Heute kommt nichts mehr" is not — it
        belongs to no appointment and is prepared with the voice, not with this. */
     expect(said.every(line => line.includes("Turnen"))).toBe(true);
-    expect(said).toHaveLength(4);
+    /* The four moments, and the bracket resuming after an hour inside it — the
+       one sentence about a record that used to be spoken only at the press. */
+    expect(said).toContain("Danach kommt wieder Turnen.");
+    expect(said).toHaveLength(5);
   });
 
   it("addresses the one person it concerns", () => {
@@ -855,7 +878,7 @@ describe("a sentence of the household's own", () => {
   });
 
   it("is offered for exactly the four timed moments", () => {
-    expect(couldSay("Turnen").map(line => line.moment)).toEqual(["now", "ending", "soon", "after"]);
+    expect(couldSay("Turnen").map(line => line.moment).filter(Boolean)).toEqual(["now", "ending", "soon", "after"]);
     expect(couldSay("Heute ist Ferientag.", { allDay: true, date: TUESDAY }).every(line => !line.moment)).toBe(true);
   });
 });
