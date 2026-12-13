@@ -620,28 +620,34 @@ test("the weather is off until a place is searched for and picked, and the place
   let sheet = await openSettings(page);
   await expect(headingOf(sheet, "Wetter")).toContainText("aus");
   const weather = await panel(sheet, "Wetter");
-  await weather.getByRole("checkbox", { name: /Wetter auf dem Board/ }).check();
+  await weather.getByRole("switch", { name: /Wetter auf dem Board/ }).check();
+  await expect(headingOf(sheet, "Wetter")).toContainText("kein Ort gewählt");
   /* Nothing leaves while typing: only the press asks. */
   await weather.getByRole("searchbox", { name: "Ort" }).fill("Musterstadt");
   expect(asked).toEqual([]);
   await weather.getByRole("button", { name: "Suchen" }).click();
   await expect(weather.getByText("Aargau, Schweiz")).toBeVisible();
   expect(asked).toEqual(["Musterstadt"]);
-  await weather.getByText("Hessen, Deutschland").locator("xpath=ancestor::*[.//button][1]").getByRole("button", { name: "Wählen" }).click();
+  /* The whole row is the choice. */
+  await weather.getByRole("button", { name: /Musterstadt\s*Hessen, Deutschland/ }).click();
   await expect(headingOf(sheet, "Wetter")).toContainText("an · Musterstadt");
+  await expect(weather.getByRole("searchbox", { name: "Ort" })).toHaveCount(0);
+  await expect(weather.getByText("· Hessen, Deutschland")).toBeVisible();
+  await weather.getByRole("button", { name: "Ändern" }).click();
+  await expect(weather.getByRole("searchbox", { name: "Ort" })).toBeVisible();
   /* One decimal and no more: about ten kilometres, a town and not a street. */
   const stored = await page.evaluate(async () => {
     const db = await new Promise<IDBDatabase>((ok, no) => { const r = indexedDB.open("wochenwerk"); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
     const read = db.transaction("settings").objectStore("settings").get("household");
     return new Promise<unknown>(ok => { read.onsuccess = () => { ok((read.result as { weather?: unknown }).weather); db.close(); }; });
   });
-  expect(stored).toEqual({ lat: 50.1, lon: 8.7, name: "Musterstadt" });
+  expect(stored).toEqual({ lat: 50.1, lon: 8.7, name: "Musterstadt", where: "Hessen, Deutschland" });
 
   await page.reload();
   sheet = await openSettings(page);
   await expect(headingOf(sheet, "Wetter")).toContainText("an · Musterstadt");
   const again = await panel(sheet, "Wetter");
-  await again.getByRole("checkbox", { name: /Wetter auf dem Board/ }).uncheck();
+  await again.getByRole("switch", { name: /Wetter auf dem Board/ }).uncheck();
   await expect(headingOf(sheet, "Wetter")).toContainText("aus");
   await page.reload();
   sheet = await openSettings(page);

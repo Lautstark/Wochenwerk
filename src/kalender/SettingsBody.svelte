@@ -443,40 +443,47 @@
    * The switch is whether a place is stored. Switching it off removes the place,
    * so nothing about where the household lives stays behind in the record.
    */
-  let place = $state<{ lat: number; lon: number; name?: string } | undefined>(undefined);
+  type Place = { lat: number; lon: number; name?: string; where?: string };
+  let place = $state<Place | undefined>(undefined);
   let weatherOn = $state(false);
+  /* A place is shown as a line with „Ändern“ beside it; the search comes back
+     only when asked for, so a chosen place is not a form still waiting. */
+  let changingPlace = $state(false);
   let placeQuery = $state("");
+  let asked = $state("");
   let found = $state<Found[] | undefined>(undefined);
   let searching = false;
   const decimal = (value: number) => String(value).replace(".", ",");
-  const placeName = (at: { lat: number; lon: number; name?: string }) => at.name ?? `${decimal(at.lat)}, ${decimal(at.lon)}`;
+  const placeName = (at: Place) => at.name ?? `${decimal(at.lat)}, ${decimal(at.lon)}`;
+  const weatherState = $derived(place ? `an · ${placeName(place)}` : weatherOn ? "kein Ort gewählt" : "aus");
   async function readWeather() {
     place = (await settings()).weather;
     weatherOn = !!place;
   }
   async function searchPlace() {
     const query = placeQuery.trim();
-    if (query.length < 2) return say("Erst einen Ort oder eine Postleitzahl eintippen.");
-    if (searching) return;
+    if (query.length < 2 || searching) return;
     searching = true;
     try {
       found = await findPlaces(query);
-      if (!found.length) say(`Zu „${query}“ kennt Open-Meteo keinen Ort. Ein Ortsname klappt am besten.`);
+      asked = query;
     } catch {
       found = undefined;
-      say("Open-Meteo antwortet gerade nicht. Später noch einmal suchen.");
+      say("Open-Meteo antwortet gerade nicht. Versuch es gleich noch einmal.");
     } finally { searching = false; }
   }
   async function keepPlace(hit: Found) {
-    await run(() => saveSettings({ weather: { lat: hit.lat, lon: hit.lon, name: hit.name } }), `Das Board zeigt jetzt das Wetter von ${hit.name}.`);
+    await run(() => saveSettings({ weather: { lat: hit.lat, lon: hit.lon, name: hit.name, where: hit.where } }), `Das Board zeigt jetzt das Wetter von ${hit.name}.`);
     forgetWeather();
     found = undefined;
     placeQuery = "";
+    changingPlace = false;
     await readWeather();
   }
   async function switchWeather(on: boolean) {
     weatherOn = on;
     found = undefined;
+    changingPlace = false;
     if (on || !place) return;
     await run(() => saveSettings({ weather: undefined }), "Das Board zeigt kein Wetter mehr.");
     forgetWeather();
@@ -540,6 +547,6 @@
   probe={probeAzure} save={keepAzure} forget={forgetAzure}
   words={AZURE_WORDS} announce={say}
   ><p>Kostet etwas und braucht ein Konto bei Microsoft. Die Wörter gehen von diesem Browser direkt an Microsoft; der Schlüssel bleibt hier und gilt für den ganzen Kalender.</p></AzureConnection><p class="small faint">Eine Stimme für den ganzen Kalender — nicht je Termin oder Karte.</p></Panel>
-<Panel section="Wetter" state={place ? `an · ${placeName(place)}` : "aus"} class="panel__body" bind:open={unfolded.wetter}><label class="choice"><input type="checkbox" checked={weatherOn} onchange={event => void switchWeather(event.currentTarget.checked)} /><span>Wetter auf dem Board zeigen und ansagen</span></label>{#if weatherOn}<form class="place-search" onsubmit={event => { event.preventDefault(); void searchPlace(); }}><input class="field" type="search" aria-label="Ort" autocomplete="off" placeholder="Ortsname oder Postleitzahl" bind:value={placeQuery} /><button class="btn sm" type="submit">Suchen</button></form>{#if found?.length}<div class="rows">{#each found as hit (`${hit.lat},${hit.lon}`)}<Row title={hit.name} state={hit.where}>{#snippet actions()}<button class="btn sm" type="button" onclick={() => void keepPlace(hit)}>Wählen</button>{/snippet}</Row>{/each}</div>{/if}{#if place}<p class="small">Das Board zeigt das Wetter von {placeName(place)}.</p>{/if}{/if}<p class="small faint">Oben über heute stehen dann ein Wetterbild und die Temperatur, und die Ansage sagt kurz, wie es draußen ist und ob es später anders wird. Dafür fragt dieser Browser etwa einmal in der Stunde bei <a href="https://open-meteo.com/" target="_blank" rel="noreferrer noopener">Open-Meteo.com</a> nach, einem freien Wetterdienst aus der Schweiz, dessen Daten unter CC BY 4.0 stehen. Hinaus gehen dabei deine IP-Adresse und der Ort, den du suchst und wählst, auf eine Stelle nach dem Komma, also auf etwa zehn Kilometer. Termine, Namen und Sätze gehen nicht hinaus. Gilt in diesem Browser, also dort einschalten, wo das Board läuft.</p></Panel>
+<Panel section="Wetter" state={weatherState} class="panel__body" bind:open={unfolded.wetter}><label class="weather-switch"><span>Wetter auf dem Board zeigen und ansagen</span><input class="switch" type="checkbox" role="switch" checked={weatherOn} onchange={event => void switchWeather(event.currentTarget.checked)} /></label><p class="small faint">Oben über heute stehen dann ein Wetterbild und die Temperatur, und die Ansage sagt, wie es draußen ist. Gilt nur in diesem Browser, also dort einschalten, wo das Board läuft.</p>{#if weatherOn}{#if place && !changingPlace}<div class="weather-place"><span>{placeName(place)}{#if place.where}<span class="faint">{" · "}{place.where}</span>{/if}</span><button class="link-btn" type="button" onclick={() => { changingPlace = true; found = undefined; }}>Ändern</button></div>{:else}<form class="place-search" onsubmit={event => { event.preventDefault(); void searchPlace(); }}><input class="field" type="search" aria-label="Ort" autocomplete="off" placeholder="Ort, Stadtteil oder Postleitzahl" bind:value={placeQuery} /><button class="btn sm" type="submit">Suchen</button></form>{#if found && !found.length}<p class="small faint">Keinen Ort zu „{asked}“ gefunden. Versuch es mit dem Ortsnamen.</p>{/if}{#if found?.length}<ul class="place-hits">{#each found as hit (`${hit.lat},${hit.lon}`)}<li><button class="place-hit" type="button" onclick={() => void keepPlace(hit)}><span class="place-hit__name">{hit.name}</span><span class="place-hit__where">{hit.where}</span></button></li>{/each}</ul>{/if}{#if place}<button class="link-btn" type="button" onclick={() => { changingPlace = false; found = undefined; placeQuery = ""; }}>Abbrechen</button>{/if}{/if}<details class="data-note"><summary>Welche Daten übertragen werden</summary><p class="small faint">Etwa einmal pro Stunde fragt dieser Browser bei <a href="https://open-meteo.com/" target="_blank" rel="noreferrer noopener">Open-Meteo.com</a> nach dem Wetter, einem freien Wetterdienst aus der Schweiz, dessen Daten unter CC BY 4.0 stehen. Dabei werden deine IP-Adresse und der Ort übertragen, auf etwa zehn Kilometer gerundet. Beim Suchen außerdem dein Suchbegriff. Termine, Namen und Sätze werden nie übertragen.</p></details>{/if}</Panel>
 <Panel section="Karten" state={`${cardList.length} ${cardList.length === 1 ? "Karte" : "Karten"}`} class="panel__body" bind:open={unfolded.karten}>{#if editingCard}<CardEditor card={editingCard} done={async () => { editingCard = null; await load(); moved(); }} />{:else}<p class="small muted">Karten sind das, was zur Wahl steht: ein Bild mit NFC-Tag, das du hinlegst.</p><div class="rows">{#each cardList as card}<Row title={card.name}>{#snippet lead()}<Picture symbol={card.symbol} name={card.name} />{/snippet}{#snippet state()}{#if card.nfc}<code class="nfc">{card.nfc}</code>{:else}<span class="row__state small muted">keine Nummer</span>{/if}{/snippet}{#snippet actions()}<Overflow label="Mehr" anchor={false} class="btn icon quiet" build={add => { add("Bearbeiten", () => { editingCard = card; }); add("Entfernen", () => void eraseCard(card), { danger: true }); }} />{/snippet}</Row>{/each}</div>{#if !cardList.length}<p class="empty">noch keine</p>{/if}<button class="btn sm" type="button" onclick={() => { editingCard = { id: uuid(), name: "", updatedAt: 0 }; }}>＋ Neue Karte</button>{/if}</Panel>
 <Panel section="Personen" state={`${people.length} ${people.length === 1 ? "Person" : "Personen"}`} class="panel__body" bind:open={unfolded.personen}>{#if editingPerson}<PersonEditor person={editingPerson} done={async () => { editingPerson = null; await load(); moved(); }} />{:else}<div class="rows">{#each people as person}<Row title={person.name} state={person.birthday ? `Geburtstag ${dayLabel(person.birthday)}` : "kein Geburtstag"}>{#snippet lead()}<Face {person} />{/snippet}{#snippet actions()}<Overflow label="Mehr" anchor={false} class="btn icon quiet" build={add => { add("Bearbeiten", () => { editingPerson = person; }); add("Entfernen", () => void erasePerson(person), { danger: true }); }} />{/snippet}</Row>{/each}</div>{#if !people.length}<p class="empty">noch niemand</p>{/if}<button class="btn sm" type="button" onclick={() => { editingPerson = { id: uuid(), name: "", initials: "", tone: "", updatedAt: 0 }; }}>＋ Neue Person</button>{/if}</Panel>

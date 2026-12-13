@@ -551,7 +551,25 @@ dialog.sheet:has(.lines) > .foot { border-top: 0; padding-top: 0; }
 .say__line:hover { background: var(--surface-2); }
 .say__line:focus { background: var(--surface); border-color: var(--accent); outline: none; }
 
-/* The weather's place search: the field and its button on one line, the way a
-   search reads, rather than stacked as a form of two fields would be. */
+/* The Wetter panel. The switch is the one „Ganztägig“ uses, at the end of its
+   own line; the panel's summary cannot carry it, because a press there folds
+   the panel. */
+.weather-switch { display: flex; align-items: center; justify-content: space-between; gap: 1rem; cursor: pointer; }
+/* The chosen place, and „Ändern“ as the link it reads as. */
+.weather-place { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
+.link-btn, .data-note > summary { padding: 0; border: 0; background: none; color: var(--accent);
+  font: inherit; font-size: .875rem; text-decoration: underline; text-underline-offset: .15em; cursor: pointer; }
+.data-note > summary { list-style: none; width: fit-content; }
+.data-note > summary::-webkit-details-marker { display: none; }
+.data-note > p { margin: .4rem 0 0; }
+/* The search: one field and its button on a line, and the places under it as a
+   plain list of rows, each a button — no frame round the list and no line
+   between rows; the row under the pointer or the keyboard is tinted. */
 .place-search { display: flex; gap: .5rem; align-items: center; }
 .place-search .field { flex: 1; min-width: 0; }
+.place-hits { list-style: none; margin: -.2rem 0 0; padding: 0; }
+.place-hit { display: grid; gap: .1rem; width: 100%; padding: .45rem .6rem; border: 0; border-radius: .5rem;
+  background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.place-hit:hover, .place-hit:focus-visible { background: var(--accent-soft); outline: none; }
+.place-hit__name { font-size: .9375rem; }
+.place-hit__where { font-size: .8125rem; opacity: .65; }
