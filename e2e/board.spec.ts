@@ -204,13 +204,18 @@ test("a birthday said out loud grows the head of its day, and the day widens", a
   const di = column(page, "DI");
   const quiet = await widthOf(di);
   await page.keyboard.press("Space");
+  /* *Es ist Dienstagmorgen.* is about nothing on the board; the birthday is the
+     sentence after it. */
   await expect.poll(() => spoken(page)).toHaveLength(1);
+  await expect(di).not.toHaveClass(/head-lit/);
+  await next(page);
+  await expect.poll(() => spoken(page)).toHaveLength(2);
   await expect(di).toHaveClass(/head-lit/);
   await expect(di.locator(".pill")).toHaveClass(/saying/);
   await expect.poll(() => widthOf(di)).toBeGreaterThan(quiet * 1.5);
   /* The next sentence is about the Kita: the head lets go, the day stays wide. */
   await next(page);
-  await expect.poll(() => spoken(page)).toHaveLength(2);
+  await expect.poll(() => spoken(page)).toHaveLength(3);
   await expect(di).not.toHaveClass(/head-lit/);
   await expect(cards(di).first()).toHaveClass(/saying/);
   await expect.poll(() => widthOf(di)).toBeGreaterThan(quiet * 1.5);
@@ -533,7 +538,9 @@ test("a stretch said out loud is lifted on today alone, like a card, with its pi
   await openBoard(page, { series: [visit], settings: { voice: VOICE }, appointments: [kita(WEEK[2])] });
   await expect(bars(page)).toHaveClass(/span--timed/);
   await page.keyboard.press("Space");
-  await expect.poll(() => spoken(page)).toEqual(["Es ist Dienstagabend. Heute ist Malte zu Besuch."]);
+  await expect.poll(() => spoken(page)).toEqual(["Es ist Dienstagabend."]);
+  await next(page);
+  await expect.poll(() => spoken(page)).toEqual(["Es ist Dienstagabend.", "Heute ist Malte zu Besuch."]);
   await expect(bars(page)).toHaveClass(/saying/);
   /* Lifted on today alone, like a card: today widens and no other day does, and
      the picture stands whole inside today. */

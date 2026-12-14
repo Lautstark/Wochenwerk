@@ -154,7 +154,10 @@ const DAYS = WEEKDAYS.flatMap(day => DAYPARTS.map(part => `${day}${part}`));
    wrong word would be worse than a missing one. */
 /* What the right-hand column says for each of the four, in the words the rules
    are written in rather than in hours. */
-const DAYPART_WHEN = ["morgens", "mittags", "nachmittags", "abends"];
+/* When a day's fact is said: its own sentence after the day and the weather,
+   since 2026-12-14 (see `announce`). Until then it was part of the day's own
+   sentence, and the calendar listed it four times, once per daypart. */
+const AFTER_DAY = "den ganzen Tag, nach „Es ist …“ und dem Wetter";
 const AGES = ["", "eins", "zwei", "drei", "vier", "fünf", "sechs", "sieben", "acht", "neun", "zehn", "elf", "zwölf"];
 /** Every clip that is not a household word: what has to be recorded up front. */
 /* The Feiertage say a sentence of their own, like any named day fact — but it is
@@ -412,8 +415,14 @@ export function announce(week: Appointment[], at: Date, household: Household, { 
      in — a sentence about nothing, and hardest to notice on that day of all days,
      because everything else in the announcement is right. */
   const elsewhere = factsOn(week, today, now).some(notAtHome);
-  return [dayLine(week, at, now, household),
+  /* The day, the weather, and then what the day is: *Es ist Montagmorgen.
+     Draußen regnet es. Heute ist Oma zu Besuch.* The weather belongs to the
+     moment the first sentence names, and until 2026-12-14 a visit or a birthday
+     stood between them, so the weather arrived after the day's own news. */
+  const [day, ...facts] = dayLine(week, at, now, household);
+  return [day!,
     ...weatherLine(weather),
+    ...facts,
     ...(yields ? [] : nowLine(running, now, household, together)),
     ...leaving,
     /* And a day with a guest still in it is not over: *gleich fertig* and then
@@ -496,7 +505,7 @@ export function weatherSentences(): string[] {
    people and no picture, said as *…, und Oma kommt* — and it is not any more:
    it was the one appointment the household could not word, and the one that
    decided by who was on it what the board would say. */
-function dayLine(week: Appointment[], at: Date, now: string, household: Household): Utterance {
+function dayLine(week: Appointment[], at: Date, now: string, household: Household): Utterance[] {
   const facts = factsOn(week, iso(at), now);
   const dayWord = `${WEEKDAYS[(at.getDay() + 6) % 7]}${DAYPARTS[daypartOf(now)]}`;
   /* A birthday follows the day rather than replacing it. It used to take the
@@ -510,16 +519,19 @@ function dayLine(week: Appointment[], at: Date, now: string, household: Househol
      subject of its own — see `dayFact` — so it is its own short sentence after
      the day: *Es ist …* and *Heute ist …*, and a parallel is easier for a
      two-year-old than an ellipsis. */
-  const parts = [fixed(FRAMES.day), fixed(dayWord)];
-  if (born.length) parts.push(...stopped(parts), ...born);
+  const day = utter(fixed(FRAMES.day), fixed(dayWord));
+  /* What the day is comes as its own utterance after the day, so the weather can
+     stand between them — see `announce`. */
+  const parts: Part[] = [...born];
   for (const fact of named) parts.push(...stopped(parts), own(fact));
+  if (!parts.length) return [day];
   /* What the sentence is about, so the board can lift it while it is said: the
      birthday first, since it is what the day is about, then a named fact. A
      plain *Es ist Dienstagmorgen* is about nothing on the board. */
   const subject = (born.length && facts.find(fact => isBirthday(fact, household)))
     || (named.length && facts.find(fact => dayFact(fact) === named[0]))
     || undefined;
-  return subject ? about(subject, utter(...parts)) : utter(...parts);
+  return [day, subject ? about(subject, utter(...parts)) : utter(...parts)];
 }
 
 /* Whose birthday it is, and how old they are turning — the age from the person's
@@ -858,14 +870,9 @@ function daySay(word: string, shape: Shape): Possible[] {
   const said = word.trim();
   const line = (...parts: Part[]) => utter(...parts).text;
   const names = (who: string[]) => listing(who, fixed(FRAMES.and2));
-  /* A day sentence names the day it is said on, and it compounds the daypart onto
-     it — so an all-day fact has four of them and not one. Listing a single
-     specimen meant printing a Tuesday under a Thursday appointment, which is two
-     wrong words in the one sentence a person was reading to check the words. */
-  const dayWords = (date: string | undefined) => date
-    ? DAYPARTS.map((part, index) => ({ word: `${WEEKDAYS[(new Date(`${date}T00:00`).getDay() + 6) % 7]}${part}`, when: DAYPART_WHEN[index]! }))
-    : [];
-  const days = dayWords(shape.date);
+  /* A day's fact is listed only where the calendar knows its day: it is said on
+     that day, after *Es ist …* (see `AFTER_DAY`). */
+  const dated = !!shape.date;
 
   /* Said from the people, whatever the word is — so these come first and the
      word never reaches them. */
@@ -874,10 +881,7 @@ function daySay(word: string, shape: Shape): Possible[] {
     const who = names(shape.birthday.names);
     const clause = [fixed(FRAMES.birthdayOf), ...who,
       ...(age ? [fixed(FRAMES.stop), ...who, fixed(shape.birthday.names.length > 1 ? FRAMES.turnsPlural : FRAMES.turns), fixed(age), fixed(FRAMES.yearsOld)] : [])];
-    return days.map(day => ({
-      text: line(fixed(FRAMES.day), fixed(day.word), fixed(FRAMES.stop), ...clause),
-      when: day.when,
-    }));
+    return dated ? [{ text: line(...clause), when: AFTER_DAY }] : [];
   }
   /* A choice that nothing has picked says only that there is something to pick,
      and names the cards rather than itself. Until then it is not an appointment
@@ -917,10 +921,7 @@ function daySay(word: string, shape: Shape): Possible[] {
      the day, and the day sentence is the only one that carries it. */
   /* An all-day fact says a sentence rather than a word — see `dayFact`. It is
      handed one, so nothing here wraps it. */
-  if (shape.allDay) return [...days.map(day => ({
-    text: line(fixed(FRAMES.day), fixed(day.word), fixed(FRAMES.stop), w),
-    when: day.when,
-  })), ...ahead];
+  if (shape.allDay) return [...(dated ? [{ text: line(w), when: AFTER_DAY }] : []), ...ahead];
 
   const possible: Possible[] = [];
   possible.push(

@@ -50,10 +50,10 @@ describe("the day sentence", () => {
        a child is told, and it is a word so that the ban on digits still holds. */
     const week = [appointment(undefined, undefined, { symbols: [], people: ["b"] })];
     const lines = said(week, at("09:00"), house([], [person("b", "Mia", "2023-09-01")]));
-    expect(lines[0]).toBe("Es ist Dienstagmorgen. Heute ist der Geburtstag von Mia. Mia wird drei Jahre alt.");
+    expect(lines.slice(0, 2)).toEqual(["Es ist Dienstagmorgen.", "Heute ist der Geburtstag von Mia. Mia wird drei Jahre alt."]);
   });
 
-  it("points the board at the birthday while the day sentence is said", () => {
+  it("points the board at the birthday while the sentence after the day is said", () => {
     /* The board grows the head of the day while this sentence lasts, and it
        can only do that if the sentence names what it is about. The birthday
        first, ahead of a day fact said in the same breath: it is what the day is
@@ -61,15 +61,16 @@ describe("the day sentence", () => {
     const born = appointment(undefined, undefined, { id: "geburtstag", symbols: [], people: ["b"] });
     const ferien = appointment(undefined, undefined, { id: "ferien", symbols: [], title: "Ferientag" });
     const mia = house([], [person("b", "Mia", "2023-09-01")]);
-    expect(announce([ferien, born], at("09:00"), mia)[0]!.about).toBe("geburtstag");
-    expect(announce([ferien], at("09:00"), mia)[0]!.about).toBe("ferien");
+    expect(announce([ferien, born], at("09:00"), mia)[0]!.about).toBeUndefined();
+    expect(announce([ferien, born], at("09:00"), mia)[1]!.about).toBe("geburtstag");
+    expect(announce([ferien], at("09:00"), mia)[1]!.about).toBe("ferien");
     expect(announce([], at("09:00"), mia)[0]!.about).toBeUndefined();
   });
 
   it("leaves the age out rather than guessing at one it has no word for", () => {
     const week = [appointment(undefined, undefined, { symbols: [], people: ["b"] })];
     const lines = said(week, at("09:00"), house([], [person("b", "Oma", "1955-09-01")]));
-    expect(lines[0]).toBe("Es ist Dienstagmorgen. Heute ist der Geburtstag von Oma.");
+    expect(lines.slice(0, 2)).toEqual(["Es ist Dienstagmorgen.", "Heute ist der Geburtstag von Oma."]);
   });
 
   it("keeps one full stop where a birthday and a day fact fall together", () => {
@@ -78,7 +79,7 @@ describe("the day sentence", () => {
     const week = [appointment(undefined, undefined, { symbols: [], people: ["b"] }),
       appointment(undefined, undefined, { id: "ferien", symbols: [], title: "Ferientag" })];
     const lines = said(week, at("09:00"), house([], [person("b", "Mia", "2023-09-01")]));
-    expect(lines[0]).toBe("Es ist Dienstagmorgen. Heute ist der Geburtstag von Mia. Mia wird drei Jahre alt. Heute ist Ferientag.");
+    expect(lines.slice(0, 2)).toEqual(["Es ist Dienstagmorgen.", "Heute ist der Geburtstag von Mia. Mia wird drei Jahre alt. Heute ist Ferientag."]);
   });
 
   it("gives a named day fact its own sentence rather than a clause on the day", () => {
@@ -87,7 +88,7 @@ describe("the day sentence", () => {
        off one *und*. Split, the two stand in the same shape and a two-year-old can
        follow the parallel. */
     const week = [appointment(undefined, undefined, { symbols: [], title: "Ferientag" })];
-    expect(said(week, at("09:00"), house())[0]).toBe("Es ist Dienstagmorgen. Heute ist Ferientag.");
+    expect(said(week, at("09:00"), house()).slice(0, 2)).toEqual(["Es ist Dienstagmorgen.", "Heute ist Ferientag."]);
   });
 
   it("lets a day say what no frame could have produced", () => {
@@ -98,13 +99,13 @@ describe("the day sentence", () => {
     const week = [appointment(undefined, undefined, {
       symbols: [], title: "Besuch im Saarland", speech: "Heute fahren wir ins Saarland.",
     })];
-    expect(said(week, at("09:00"), house())[0]).toBe("Es ist Dienstagmorgen. Heute fahren wir ins Saarland.");
+    expect(said(week, at("09:00"), house()).slice(0, 2)).toEqual(["Es ist Dienstagmorgen.", "Heute fahren wir ins Saarland."]);
   });
 
   it("says a visit like any other day: by its own sentence, not by who is on it", () => {
     const week = [appointment(undefined, undefined, { title: "Oma zu Besuch", people: ["o"] })];
     const lines = said(week, at("09:00"), house([], [person("o", "Oma")]));
-    expect(lines[0]).toBe("Es ist Dienstagmorgen. Heute ist Oma zu Besuch.");
+    expect(lines.slice(0, 2)).toEqual(["Es ist Dienstagmorgen.", "Heute ist Oma zu Besuch."]);
   });
 });
 
@@ -742,28 +743,18 @@ describe("what a word can turn up in", () => {
     expect(said).toContain("Spielplatz ist gleich fertig.");
   });
 
-  it("gives a birthday the day sentence too, once per daypart", () => {
+  it("lists a birthday as its own sentence, said after the day and the weather", () => {
     const said = couldSay("", { birthday: { names: ["Mia"], age: 3 }, date: "2026-09-03" });
-    expect(said.map(line => line.text)).toEqual([
-      "Es ist Donnerstagmorgen. Heute ist der Geburtstag von Mia. Mia wird drei Jahre alt.",
-      "Es ist Donnerstagmittag. Heute ist der Geburtstag von Mia. Mia wird drei Jahre alt.",
-      "Es ist Donnerstagnachmittag. Heute ist der Geburtstag von Mia. Mia wird drei Jahre alt.",
-      "Es ist Donnerstagabend. Heute ist der Geburtstag von Mia. Mia wird drei Jahre alt.",
-    ]);
+    expect(said.map(line => line.text)).toEqual(["Heute ist der Geburtstag von Mia. Mia wird drei Jahre alt."]);
+    expect(said[0]!.when).toContain("nach „Es ist …“");
   });
 
-  it("gives an all-day appointment the day sentence, once per daypart", () => {
-    /* It is never running and never next: it is a fact about the day, and the
-       day sentence is the only one that carries it. That sentence names the day
-       it is said on and compounds the daypart onto it, so there are four — and
-       the weekday is the appointment's own, not a specimen. */
+  it("lists an all-day appointment once, as the sentence it is said as", () => {
+    /* It is never running and never next: it is a fact about the day, said as
+       its own sentence after *Es ist …* and the weather. Until 2026-12-14 it
+       was part of the day sentence, and listed four times, once per daypart. */
     const said = couldSay("Heute ist Ferientag.", { allDay: true, date: "2026-09-03" });
-    expect(said.map(line => line.text)).toEqual([
-      "Es ist Donnerstagmorgen. Heute ist Ferientag.",
-      "Es ist Donnerstagmittag. Heute ist Ferientag.",
-      "Es ist Donnerstagnachmittag. Heute ist Ferientag.",
-      "Es ist Donnerstagabend. Heute ist Ferientag.",
-    ]);
+    expect(said.map(line => line.text)).toEqual(["Heute ist Ferientag."]);
   });
 
   it("says nothing about a day it was not told the date of", () => {
@@ -856,10 +847,7 @@ describe("a stretch away from home", () => {
        find out from the wall. */
     const said = couldSay("Heute fahren wir ins Saarland.", { allDay: true, away: true, date: "2026-09-03" });
     expect(said.map(line => line.text)).toEqual([
-      "Es ist Donnerstagmorgen. Heute fahren wir ins Saarland.",
-      "Es ist Donnerstagmittag. Heute fahren wir ins Saarland.",
-      "Es ist Donnerstagnachmittag. Heute fahren wir ins Saarland.",
-      "Es ist Donnerstagabend. Heute fahren wir ins Saarland.",
+      "Heute fahren wir ins Saarland.",
       "Bald fahren wir weg.",
       "Morgen fahren wir weg.",
     ]);
@@ -928,8 +916,8 @@ describe("a stretch that starts and ends at a time", () => {
     /* Before six she is not here, and the day sentence says nothing about her. */
     expect(pressed(at("09:00"))[0]).toBe("Es ist Dienstagmorgen.");
     expect(pressed(at("17:40"))[0]).toBe("Es ist Dienstagnachmittag.");
-    expect(pressed(at("18:00"))[0]).toBe("Es ist Dienstagabend. Heute ist Oma da.");
-    expect(pressed(at("19:00"))[0]).toBe("Es ist Dienstagabend. Heute ist Oma da.");
+    expect(pressed(at("18:00")).slice(0, 2)).toEqual(["Es ist Dienstagabend.", "Heute ist Oma da."]);
+    expect(pressed(at("19:00")).slice(0, 2)).toEqual(["Es ist Dienstagabend.", "Heute ist Oma da."]);
   });
 
   it("is coming like anything that starts, and never runs out at bedtime", () => {
@@ -957,7 +945,7 @@ describe("a stretch that starts and ends at a time", () => {
   it("says its own coming and going where the household rewrote them", () => {
     const own = { said: { soon: "Gleich ist Oma da.", ending: "Oma fährt gleich los." } };
     expect(said([{ ...evening, title: "Besuch", ...own }, morning], at("17:50"), house([], [oma]))[1]).toBe("Gleich ist Oma da.");
-    expect(said([evening, { ...morning, title: "Besuch", ...own }], at("09:50", "2026-09-02"), house([], [oma]))[1]).toBe("Oma fährt gleich los.");
+    expect(said([evening, { ...morning, title: "Besuch", ...own }], at("09:50", "2026-09-02"), house([], [oma]))[2]).toBe("Oma fährt gleich los.");
   });
 
   it("lists its coming and going for the calendar, only at the ends that have a time", () => {
@@ -971,7 +959,7 @@ describe("a stretch that starts and ends at a time", () => {
   it("is gleich fertig in the last grid step of its last morning", () => {
     const named = { ...morning, title: "Besuch", symbols: [kita], speech: "Heute ist Oma da." };
     expect(said([evening, named], at("09:50", "2026-09-02"), house([], [oma]))).toEqual(
-      ["Es ist Mittwochmorgen. Heute ist Oma da.", "Besuch ist gleich fertig."]);
+      ["Es ist Mittwochmorgen.", "Heute ist Oma da.", "Besuch ist gleich fertig."]);
     /* The arrival likewise: the title, never the day's sentence. */
     const coming = { ...evening, title: "Besuch", symbols: [kita], speech: "Heute ist Oma da." };
     expect(said([coming, named], at("17:50"), house([], [oma]))[1]).toBe("Gleich kommt Besuch.");
@@ -979,11 +967,11 @@ describe("a stretch that starts and ends at a time", () => {
 
   it("is not the bracket around supper", () => {
     /* No *Danach kommt wieder …*: the evening is not an appointment that resumes. */
-    expect(pressed(at("18:15"), [evening, morning, supper])).toEqual(["Es ist Dienstagabend. Heute ist Oma da.", "Jetzt ist Abendbrot."]);
+    expect(pressed(at("18:15"), [evening, morning, supper])).toEqual(["Es ist Dienstagabend.", "Heute ist Oma da.", "Jetzt ist Abendbrot."]);
   });
 
   it("says on the last morning that the guest leaves today, and nothing once she has", () => {
-    expect(pressed(at("08:00", WEDNESDAY))[0]).toBe("Es ist Mittwochmorgen. Heute ist Oma da.");
+    expect(pressed(at("08:00", WEDNESDAY)).slice(0, 2)).toEqual(["Es ist Mittwochmorgen.", "Heute ist Oma da."]);
     expect(pressed(at("10:30", WEDNESDAY))[0]).toBe("Es ist Mittwochmorgen.");
   });
 
@@ -994,7 +982,7 @@ describe("a stretch that starts and ends at a time", () => {
   });
 
   it("points the board at the card the sentence is about", () => {
-    expect(announce([evening, morning], at("08:00", WEDNESDAY), house([], [oma]))[0]!.about).toBe("v@2");
+    expect(announce([evening, morning], at("08:00", WEDNESDAY), house([], [oma]))[1]!.about).toBe("v@2");
   });
 
   it("is home again at the end time, so the next absence can be said", () => {
@@ -1011,7 +999,8 @@ describe("the day's facts, every one of them, each said once", () => {
   const oma = person("o", "Oma"), emma = { ...person("e", "Emma"), boardFor: true };
   const home = house([], [oma, emma]);
   const day = (extra: Partial<Appointment>) => appointment(undefined, undefined, { id: Math.random().toString(), ...extra });
-  const first = (week: Appointment[], time = "09:00") => said(week, at(time), home)[0];
+  /* The day and then what it is: two utterances, read here as one. */
+  const first = (week: Appointment[], time = "09:00") => said(week, at(time), home).slice(0, 2).join(" ");
 
   it("says every named fact of the day, visits included", () => {
     expect(first([day({ title: "Ferientag" }), day({ title: "Laternenfest" })])).toBe("Es ist Dienstagmorgen. Heute ist Ferientag. Heute ist Laternenfest.");

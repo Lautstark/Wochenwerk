@@ -150,13 +150,18 @@ facts cost one line.
 | when | said |
 | --- | --- |
 | always | *Es ist Dienstagmorgen.* — and so *Dienstagmittag*, *Dienstagnachmittag*, *Dienstagabend* |
-| somebody's birthday | *Es ist Dienstagmorgen. Heute ist der Geburtstag von Mia. Mia wird vier Jahre alt.* |
-| a day fact with something of its own to say | *Es ist Dienstagmorgen. Heute fahren wir ins Saarland.* |
+| somebody's birthday | *Es ist Dienstagmorgen.*, the weather, then *Heute ist der Geburtstag von Mia. Mia wird vier Jahre alt.* |
+| a day fact with something of its own to say | *Es ist Dienstagmorgen.*, the weather, then *Heute fahren wir ins Saarland.* |
 
-**Weather** — one sentence, straight after the day, and only where the household
-switched it on in the settings and gave a place. It is about the day rather than
-about any appointment, so it sits with the day sentence and not in the *now*
-slot; and like everything else it gives way to an open choice.
+**Weather** — one sentence, straight after *Es ist …* and before what the day is
+(a birthday, a visit, a holiday), and only where the household switched it on in
+the settings and gave a place. It is about the moment the first sentence names
+rather than about any appointment, so it sits with the day sentence and not in
+the *now* slot; and like everything else it gives way to an open choice. Until
+2026-12-14 the day's facts were part of the day's own sentence and the weather
+came after them: *Es ist Montagmorgen. Heute ist Oma zu Besuch. Draußen regnet
+es.* Now it is *Es ist Montagmorgen. Draußen regnet es. Heute ist Oma zu
+Besuch.*, the day's facts their own sentence, lifting what they are about.
 
 | when | said |
 | --- | --- |

@@ -183,6 +183,21 @@ describe("in the announcement", () => {
     ]);
   });
 
+  it("comes before what the day is, too: a visit, a holiday, a birthday", () => {
+    /* Until 2026-12-14 *Heute ist Oma zu Besuch* was part of the day's own
+       sentence, so the weather came after the day's news rather than after the
+       day. */
+    const visit = kita({ id: "oma", start: undefined, end: undefined, title: "Oma zu Besuch" });
+    const lines = announce([visit, kita()], local("08:30"), house, { weather: snow });
+    expect(lines.map(line => line.text)).toEqual([
+      "Es ist Montagmorgen.",
+      "Draußen schneit es, und später scheint die Sonne.",
+      "Heute ist Oma zu Besuch.",
+      "Jetzt ist Kita.",
+    ]);
+    expect(lines.map(line => line.about)).toEqual([undefined, "wetter", "oma", "kita"]);
+  });
+
   it("points the board at the weather mark while it is said", () => {
     expect(announce([kita()], local("08:30"), house, { weather: snow })[1]!.about).toBe("wetter");
   });
