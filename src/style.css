@@ -611,15 +611,22 @@ header { height: var(--head-day); display: flex; align-items: center; justify-co
 .day.weather-lit .weather { flex: 1; justify-content: center; gap: 2.4vh; margin-right: 0; }
 .day.weather-lit .weather svg { width: 24vh; height: 24vh; }
 .day.weather-lit .weather .degrees { font-size: 9vh; }
-/* A stretch said out loud grows down out of the band over the days it covers.
-   It belongs to no day, so its ring is the board's ink rather than a weekday's. */
-.span.saying { position: relative; z-index: 10; align-self: start; height: 36vh; border-radius: 1.6rem;
-  box-shadow: 0 0 0 .34rem #2b3440, 0 .9rem 2.2rem rgba(0, 0, 0, .42); transition: height .45s ease; }
-.span.saying .span__what { gap: 2vh; }
-.span.saying .badge { width: 26vh; height: 26vh; }
-.span.saying .face { width: 9vh; height: 9vh; }
-.span.saying .face b { font-size: 3vh; }
-.span.saying .face + .face { margin-left: -2vh; }
+/* A stretch said out loud is lifted on its one day, down out of the band like a
+   card out of its column. It belongs to no day, so its ring is the board's ink
+   rather than a weekday's. */
+.span.saying { position: relative; z-index: 10; overflow: visible; }
+.span.saying .span__what { visibility: hidden; }
+/* Its height hangs below the bar instead of making the bar's row that tall: the
+   negative margin takes it out of the row, so the rest of the bar stays a bar. */
+.span__lift { grid-row: 1; align-self: start; z-index: 2; height: 36vh; min-width: 0; margin: 0 -.15rem -36vh;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; align-content: center; gap: 2vh; padding: 2vh;
+  background: var(--paper); border-radius: 1.6rem; box-shadow: 0 0 0 .34rem #2b3440, 0 .9rem 2.2rem rgba(0, 0, 0, .42); }
+/* As many pictures as the appointment has, each as large as the day leaves room
+   for: one fills it, two share it. */
+.span__lift .badge { width: auto; height: auto; flex: 1 1 0; max-width: 26vh; aspect-ratio: 1; }
+.span__lift .face { width: 9vh; height: 9vh; }
+.span__lift .face b { font-size: 3vh; }
+.span__lift .face + .face { margin-left: -2vh; }
 @media (prefers-reduced-motion: reduce) {
   .week, .band, .day, .day.lifted .card.saying, .span.saying,
   .pill .badge, .pill .face, .span .badge, .span .face { transition: none; }

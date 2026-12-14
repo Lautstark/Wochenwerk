@@ -241,7 +241,7 @@ test("a short card said out loud grows over the one after it, and stays in front
   expect(onTop, "the spoken card is in front of the next one").toBe(true);
 });
 
-test("a stretch away said out loud grows its bar over the days it covers", async ({ page }) => {
+test("a stretch away said out loud is lifted on the day it begins", async ({ page }) => {
   await holdSpeech(page);
   const trip: Series = { id: "urlaub", pattern: { kind: "daily" }, from: WEEK[4], until: WEEK[6], allDay: true,
     skipped: [], createdAt: 0, updatedAt: 0,
@@ -524,7 +524,7 @@ test("a visit from one Sunday evening to the next Sunday morning is one bar, fro
     expect(morning.width).toBeGreaterThan(next.width * .1);
   }
 });
-test("a stretch with times said out loud is lifted whole, with its picture all there", async ({ page }) => {
+test("a stretch said out loud is lifted on today alone, like a card, with its picture all there", async ({ page }) => {
   await holdSpeech(page);
   const visit: Series = { id: "besuch", pattern: { kind: "daily" }, from: WEEK[1], until: "2026-09-13", allDay: true,
     arrives: "18:00", leaves: "10:00", skipped: [], createdAt: 0, updatedAt: 0,
@@ -535,10 +535,17 @@ test("a stretch with times said out loud is lifted whole, with its picture all t
   await page.keyboard.press("Space");
   await expect.poll(() => spoken(page)).toEqual(["Es ist Dienstagabend. Heute ist Malte zu Besuch."]);
   await expect(bars(page)).toHaveClass(/saying/);
-  await expect(bars(page)).not.toHaveClass(/span--timed/);
-  const bar = await box(bars(page)), badge = await box(bars(page).locator(".badge"));
-  expect(badge.x).toBeGreaterThanOrEqual(bar.x);
-  expect(badge.x + badge.width).toBeLessThanOrEqual(bar.x + bar.width);
+  /* Lifted on today alone, like a card: today widens and no other day does, and
+     the picture stands whole inside today. */
+  const lift = bars(page).locator(".span__lift");
+  await expect(lift).toHaveCount(1);
+  const today = await box(column(page, "DI")), picture = await box(lift.locator(".badge"));
+  expect(picture.x).toBeGreaterThanOrEqual(today.x - 4);
+  expect(picture.x + picture.width).toBeLessThanOrEqual(today.x + today.width + 4);
+  expect(picture.width).toBeGreaterThan(today.width * .4);
+  expect((await box(column(page, "MI"))).width).toBeLessThan(today.width * .5);
+  /* The rest of the bar stays a bar. */
+  expect((await box(bars(page).locator(".span__fill").last())).height).toBeLessThan(60);
 });
 
 

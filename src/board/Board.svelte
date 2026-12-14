@@ -95,7 +95,14 @@
   /* Between the lit things, and under a sentence about nothing on the board,
      the announcement is still about today: today stays wide from the first word
      to the last, and gives the room up only to a stretch on other days. */
-  let liftedDays = $derived(new Set(litRun ? litRun.days : litApp ? [litApp.date]
+  /* A stretch said out loud is lifted on one day, the way any card is: today,
+     which its sentence is about, or — for one that has not begun, *Bald fahren
+     wir weg* — the day it begins. It used to grow over every day it covered, and
+     a week's visit widened the whole week for a sentence about today. */
+  let litDay = $derived(litRun && built
+    ? (litRun.days.includes(built.dates[built.todayIndex]!) ? built.dates[built.todayIndex]! : litRun.days[0]!)
+    : undefined);
+  let liftedDays = $derived(new Set(litDay ? [litDay] : litApp ? [litApp.date]
     : view.announcing && built ? [built.dates[built.todayIndex]!] : []));
   let track = $derived.by(() => {
     const b = built;
@@ -163,11 +170,8 @@
             {@const over = run.days[run.days.length - 1] < b.dates[b.todayIndex]}
             {@const todayColumn = column(b, b.todayIndex)}
             {@const cut = todayColumn > first && todayColumn <= last ? todayColumn - first + 1 : 0}
-            <!-- Said out loud, a stretch with times is lifted like any other: the
-                 whole bar over its days with its picture large in the middle. Its
-                 pieces are how it lies in the band; lifted, a picture squeezed
-                 into the evening's sliver of Sunday was cut off at both sides. -->
-            {@const pieces = (run.arrives || run.leaves) && run !== litRun ? piecesOf(run, last - first + 1) : []}
+            {@const pieces = run.arrives || run.leaves ? piecesOf(run, last - first + 1) : []}
+            {@const lift = run === litRun && litDay ? column(b, b.dates.indexOf(litDay)) - first + 1 : 0}
             <div class="span{run === litRun ? " saying" : ""}{run.before ? " span--from" : ""}{run.after ? " span--into" : ""}{over ? " gone" : ""}{pieces.length ? " span--timed" : ""}" style="grid-column:{first} / span {last - first + 1}; grid-row:{run.lane + 1}">
               {#each pieces as piece}<i class="span__fill{rounded(piece)}" style={placed(piece)}></i>{/each}
               {#if cut}{#each pieces.filter(piece => piece.from < cut) as piece}<i class="span__gone{rounded(piece)}" style={placed(piece, cut)}></i>{/each}{/if}
@@ -176,6 +180,14 @@
                 {#if run.appointment.people.length}{@render faces(b, run.appointment.people, run.days[0])}{/if}
               </span>
               {#if cut && !pieces.length}<i class="span__gone" style="grid-column:1 / {cut}"></i>{/if}
+              <!-- Said, it is lifted on its one day like a card: the whole width of
+                   that day, wide while it is said, with every picture and face at
+                   the size a card's are — never squeezed into the part of the day
+                   the bar covers. -->
+              {#if lift}<span class="span__lift" style="grid-column:{lift} / span 1">
+                {#each drawnSymbols(run.appointment, b.cards) as each}<span class="badge">{@render picture(b, each)}</span>{/each}
+                {#if run.appointment.people.length}{@render faces(b, run.appointment.people, litDay!)}{/if}
+              </span>{/if}
             </div>
           {/each}
         </div>
