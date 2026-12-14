@@ -615,6 +615,12 @@ header { height: var(--head-day); display: flex; align-items: center; justify-co
 .day.weather-lit .weather { flex: 1; justify-content: center; gap: 2.4vh; margin-right: 0; }
 .day.weather-lit .weather svg { width: 24vh; height: 24vh; }
 .day.weather-lit .weather .degrees { font-size: 9vh; }
+/* The bar of a stretch lies over the days at the height of their heads, and today's
+   head is three times that tall while the weather is said: the bar ran straight
+   through the mark, and through the week stepping back it read as the weather
+   being half see-through. For that sentence the bar goes under today and stays
+   over every other day, which is not positioned. */
+.week:has(.day.weather-lit) .band { z-index: 1; }
 /* A stretch said out loud is lifted on its one day, down out of the band like a
    card out of its column. It belongs to no day, so its ring is the board's ink
    rather than a weekday's. */

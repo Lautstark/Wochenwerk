@@ -108,7 +108,7 @@ const dots = (at: number[][], r: number) => at.map(([x, y]) => `<circle cx="${x}
    its mark, and its rays are long — the sun as a child draws the weather, rather
    than a point moving through the day. Everything else hangs under one cloud. */
 const cloud = (lift: number) =>
-  `<path d="M7.2 ${18.6 - lift}h10a4.2 4.2 0 0 0 .7-8.35A5.7 5.7 0 0 0 7 11.1a3.8 3.8 0 0 0 .2 7.5Z" fill="currentColor" stroke="none"/>`;
+  `<path d="M7.2 ${18.6 - lift}h10a4.2 4.2 0 0 0 .7-8.35A5.7 5.7 0 0 0 7 ${11.1 - lift}a3.8 3.8 0 0 0 .2 7.5Z" fill="currentColor" stroke="none"/>`;
 const blazing = (() => {
   const rays = [0, 45, 90, 135, 180, 225, 270, 315].map(degree => {
     const angle = (degree * Math.PI) / 180, [dx, dy] = [Math.cos(angle), Math.sin(angle)];
